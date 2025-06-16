@@ -1,5 +1,6 @@
 ## PROJECT STRUCTURE
 
+```
 literary-lions-forum/
 │
 ├── 📁 cmd/ # Entry point
@@ -76,3 +77,4 @@ literary-lions-forum/
 ├── Makefile # Common dev commands (e.g., test, build)
 ├── README.md
 └── erd.png # Entity Relationship Diagram
+```
