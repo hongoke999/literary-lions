@@ -1,9 +1,5 @@
-#
-
 ---
-
 # TASK BREAKDOWN
-
 ---
 
 ---
