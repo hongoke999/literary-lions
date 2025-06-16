@@ -1,1 +1,43 @@
 package internal
+
+import (
+	"literary-lions/internal/db"
+	"time"
+)
+
+type Post struct {
+    ID         int
+    UserID     int
+    CategoryID int
+    Title      string
+    Content    string
+    CreatedAt  time.Time
+}
+
+func CreatePost(userID, categoryID int, title, content string) error {
+    _, err := db.DB.Exec(`
+        INSERT INTO posts (user_id, category_id, title, content)
+        VALUES (?, ?, ?, ?)`, userID, categoryID, title, content)
+    return err
+}
+
+func GetPosts() ([]Post, error) {
+    rows, err := db.DB.Query(`
+        SELECT id, user_id, category_id, title, content, created_at
+        FROM posts ORDER BY created_at DESC`)
+    if err != nil {
+        return nil, err
+    }
+    defer rows.Close()
+
+    var posts []Post
+    for rows.Next() {
+        var p Post
+        err = rows.Scan(&p.ID, &p.UserID, &p.CategoryID, &p.Title, &p.Content, &p.CreatedAt)
+        if err != nil {
+            return nil, err
+        }
+        posts = append(posts, p)
+    }
+    return posts, nil
+}
