@@ -1,4 +1,4 @@
-package internal
+package middleware
 
 /*
 	Prevents the server from crashing due to unhandled panics.

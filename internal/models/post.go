@@ -1,4 +1,4 @@
-package internal
+package models
 
 import (
 	"literary-lions/internal/db"

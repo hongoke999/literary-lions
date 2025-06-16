@@ -3,7 +3,12 @@ package main
 import (
 	"flag"
 	"fmt"
+	"literary-lions/internal/auth"
 	"literary-lions/internal/db"
+	"literary-lions/internal/forum"
+	"literary-lions/internal/middleware"
+	"log"
+	"net/http"
 )
 
 func main() {
@@ -19,15 +24,41 @@ func main() {
 
 	switch {
 	case *migrate:
-			fmt.Println("Running migrations...")
-			db.RunMigrations(*migrationsDir)
-			return
+		fmt.Println("Running migrations...")
+		db.RunMigrations(*migrationsDir)
+		return
 	case *rollback:
-			fmt.Println("Rolling back last migration...")
-			db.RollbackLastMigration(*migrationsDir)
-			return
+		fmt.Println("Rolling back last migration...")
+		db.RollbackLastMigration(*migrationsDir)
+		return
 	default:
-			fmt.Println("Starting server...")
-			// Initialize routes, handlers, templates, etc. here
+		// Initialize routes, handlers, templates, etc. here
+		mux := http.NewServeMux()
+	
+		// Auth routes
+		mux.HandleFunc("/register", auth.RegisterHandler)
+		mux.HandleFunc("/login", auth.LoginHandler)
+		mux.HandleFunc("/logout", auth.LogoutHandler)
+	
+		// Post routes
+		mux.HandleFunc("/posts", forum.ListPostsHandler)
+		mux.HandleFunc("/posts/create", middleware.RequireAuth(forum.CreatePostHandler))
+		mux.HandleFunc("/posts/comment", middleware.RequireAuth(forum.AddCommentHandler))
+		mux.HandleFunc("/like", middleware.RequireAuth(forum.LikeHandler))
+	
+		// Static files
+		fs := http.FileServer(http.Dir("static"))
+		mux.Handle("/static/", http.StripPrefix("/static/", fs))
+	
+		// Home redirect
+		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, "/posts", http.StatusSeeOther)
+		})
+	
+		log.Println("Server started at :8080")
+		err := http.ListenAndServe(":8080", middleware.WithLogger(mux))
+		if err != nil {
+			log.Fatal(err)
+		}
 	}
 }
