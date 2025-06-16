@@ -1,1 +1,33 @@
 package main
+
+import (
+	"flag"
+	"fmt"
+	"literary-lions/internal/db"
+)
+
+func main() {
+	var (
+		migrate   = flag.Bool("migrate", false, "Run all pending DB migrations")
+		rollback  = flag.Bool("rollback", false, "Rollback the last applied migration")
+		dbPath    = flag.String("db", "../internal/db/forum.db", "Path to SQLite database file")
+		migrationsDir = flag.String("migrations", "../internal/db/migrations", "Path to migration files")
+	)
+	flag.Parse()
+
+	db.InitDB(*dbPath)
+
+	switch {
+	case *migrate:
+			fmt.Println("Running migrations...")
+			db.RunMigrations(*migrationsDir)
+			return
+	case *rollback:
+			fmt.Println("Rolling back last migration...")
+			db.RollbackLastMigration(*migrationsDir)
+			return
+	default:
+			fmt.Println("Starting server...")
+			// Initialize routes, handlers, templates, etc. here
+	}
+}
