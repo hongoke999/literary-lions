@@ -2,7 +2,7 @@ package forum
 
 // Handlers for posts
 import (
-	"literary-lions/internal/auth"
+	"literary-lions/internal/middleware"
 	"literary-lions/internal/models"
 	"literary-lions/internal/ui"
 	"net/http"
@@ -11,8 +11,8 @@ import (
 
 // GET /posts
 func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
-    posts, _ := models.GetPosts()
-    ui.Render(w, "post_list.html", posts)
+    // posts, _ := models.GetPosts()
+    ui.Render(w, "post_list.html", nil)
 }
 
 // GET and POST /posts/create
@@ -23,7 +23,7 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
         return
     }
 
-    userID := auth.UserIDFromRequest(r)
+    userID := middleware.GetUserIDFromContext(r)
     title := r.FormValue("title")
     content := r.FormValue("content")
     categoryID, _ := strconv.Atoi(r.FormValue("category_id"))
