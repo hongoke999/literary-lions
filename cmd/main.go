@@ -3,6 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"literary-lions/internal/auth"
 	"literary-lions/internal/db"
 	"literary-lions/internal/middleware"
 	"literary-lions/internal/router"
@@ -38,13 +39,19 @@ func main() {
 
 		// Wrap all routes in logger middleware
 		handler := middleware.LoggerMiddleware(
-			middleware.RecoverMiddleware(mux),
-		)
+			middleware.RecoverMiddleware(
+					middleware.AuthMiddleware(
+							mux,
+					),
+			),
+	)
 	
 		log.Println("Server started at :8080")
 		err := http.ListenAndServe(":8080", handler)
 		if err != nil {
 			log.Fatal(err)
 		}
+
+		go auth.CleanupSessions()
 	}
 }

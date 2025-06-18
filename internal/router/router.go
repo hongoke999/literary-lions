@@ -4,6 +4,7 @@ import (
 	"literary-lions/internal/auth"
 	"literary-lions/internal/forum"
 	"literary-lions/internal/middleware"
+	"log"
 	"net/http"
 )
 
@@ -15,7 +16,7 @@ func RegisterRoutes(mux *http.ServeMux) {
 		mux.HandleFunc("/login", auth.LoginHandler)
 		mux.HandleFunc("/logout", auth.LogoutHandler)
 		mux.HandleFunc("/posts", forum.ListPostsHandler)
-
+	
     // --- Protected Routes ---
     mux.Handle("/posts/create", middleware.AuthMiddleware(http.HandlerFunc(forum.CreatePostHandler)))
     mux.Handle("/posts/comment", middleware.AuthMiddleware(http.HandlerFunc(forum.AddCommentHandler)))
@@ -27,12 +28,12 @@ func RegisterRoutes(mux *http.ServeMux) {
 	
 		// --- Home Redirect ---
 		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+			log.Println("Root handler called")
+			userID := auth.UserIDFromRequest(r)
+			log.Printf("User ID from request: %d", userID)
 			http.Redirect(w, r, "/posts", http.StatusSeeOther)
-		})
+	})
 
     // --- Custom 404 fallback (catch-all) ---
     mux.Handle("/404", middleware.NotFoundHandler())
-
-    // Example fallback for paths not matched
-    // mux.HandleFunc("/", http.NotFound) // override with static homepage or redirect
 }

@@ -9,7 +9,7 @@
 
   <label>Category:</label><br>
   <select name="category_id">
-    {{ range . }}
+    {{ range .Categories }}
     <option value="{{ .ID }}">{{ .Name }}</option>
     {{ end }}
   </select><br>

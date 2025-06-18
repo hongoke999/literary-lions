@@ -5,21 +5,34 @@ import (
 	"literary-lions/internal/middleware"
 	"literary-lions/internal/models"
 	"literary-lions/internal/ui"
+	"log"
 	"net/http"
 	"strconv"
 )
 
 // GET /posts
 func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
-    // posts, _ := models.GetPosts()
-    ui.Render(w, "post_list.html", nil)
+    posts, _ := models.GetPosts()
+
+    data := ui.HomePageData{
+        Posts: posts,
+    }
+
+    ui.Render(w, "post_list.html", data)
 }
 
 // GET and POST /posts/create
 func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
     if r.Method == http.MethodGet {
         categories, _ := models.GetAllCategories()
-        ui.Render(w, "create_post.html", categories)
+        log.Println(categories)
+
+        data := ui.PostFormData{
+            Categories: categories,
+            Title:     "Create New Post",
+        }
+
+        ui.Render(w, "create_post.html", data)
         return
     }
 

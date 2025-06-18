@@ -42,3 +42,11 @@ CREATE TABLE likes (
   UNIQUE(user_id, target_type, target_id),
   FOREIGN KEY(user_id) REFERENCES users(id)
 );
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  expires_at DATETIME NOT NULL DEFAULT (DATETIME(CURRENT_TIMESTAMP, '+7 days')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);

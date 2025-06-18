@@ -1,16 +1,20 @@
 {{ define "content" }}
 <h2>Register</h2>
-<form method="POST" action="/register">
-  <label>Email:</label><br>
-  <input type="email" name="email" required><br>
-
-  <label>Username:</label><br>
-  <input type="text" name="username" required><br>
-
-  <label>Password:</label><br>
-  <input type="password" name="password" required><br>
-
+{{ if .Error }}<div class="error">{{ .Error }}</div>{{ end }}
+<form method="POST">
+  <div>
+    <label>Email:</label>
+    <input type="email" name="email" required>
+  </div>
+  <div>
+    <label>Username:</label>
+    <input type="text" name="username" required>
+  </div>
+  <div>
+    <label>Password:</label>
+    <input type="password" name="password" required>
+  </div>
   <button type="submit">Register</button>
 </form>
-{{ if .Error }}<p style="color:red;">{{ .Error }}</p>{{ end }}
+<p>Already have an account? <a href="/login">Login</a></p>
 {{ end }}
