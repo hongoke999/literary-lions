@@ -12,9 +12,15 @@
     <h1>Literary Lions Forum</h1>
     <nav>
       <a href="/posts">Home</a>
+      {{if .IsAuthenticated}}
+      <!-- Show Logout if user is logged in -->
       <a href="/posts/create">New Post</a>
+      <a href="/logout">Logout</a>
+      {{else}}
+      <!-- Show Login/Register if user is logged out -->
       <a href="/login">Login</a>
       <a href="/register">Register</a>
+      {{end}}
     </nav>
   </header>
 
