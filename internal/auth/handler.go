@@ -6,6 +6,7 @@ import (
 	"literary-lions/internal/db"
 	"literary-lions/internal/models"
 	"literary-lions/internal/ui"
+	"log"
 	"net/http"
 	"time"
 )
@@ -147,6 +148,25 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
             Expires: time.Unix(0, 0),
         })
     }
+
+    posts, err := models.GetPosts()
+    if err != nil {
+        http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
+        return
+    }
+    
+    data := map[string]interface{}{
+        "Title":          "All Posts",
+        "Posts":         posts,
+        "IsAuthenticated": false, 
+    }    
+    ui.Render(w, "post_list.html", data)
+}
+
+func HomeHandler(w http.ResponseWriter, r *http.Request) {
+    log.Println("Root handler called")
+    userID := UserIDFromRequest(r)
+    log.Printf("User ID from request: %d", userID)
 
     posts, err := models.GetPosts()
     if err != nil {

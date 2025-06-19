@@ -21,12 +21,10 @@ func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
     
     // Create a map with "Content" key that matches your layout expectation
     data := map[string]interface{}{
-        // "Posts": posts, // This will be available as .Content in your template
         "Title":          "All Posts",
         "Posts":         posts,
         "IsAuthenticated": auth.IsAuthenticated(r),
     }
-
     ui.Render(w, "post_list.html", data)
 }
 
@@ -57,23 +55,6 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
     }
 
     _ = models.CreatePost(userID, categoryID, title, content)
-    // http.Redirect(w, r, "/posts", http.StatusSeeOther)
-    // ui.Render(w, "post_list.html", nil)
     ListPostsHandler(w, r)
 }
 
-// func RedirectToPostList(w http.ResponseWriter, r *http.Request) {
-//     posts, err := models.GetPosts()
-//     if err != nil {
-//         http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
-//         return
-//     }
-    
-//     // Create a map with "Content" key that matches your layout expectation
-//     data := map[string]interface{}{
-//         "Title":          "All Posts",
-//         "Posts":         posts,
-//         "IsAuthenticated": auth.IsAuthenticated(r),
-//     }
-//     ui.Render(w, "post_list.html", data)
-// }
