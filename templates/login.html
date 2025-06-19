@@ -1,7 +1,8 @@
 {{ define "content" }}
 <h2>Login</h2>
 {{ if .Error }}<div class="error">{{ .Error }}</div>{{ end }}
-<form method="POST">
+{{ if .Success }}<div class="success">{{ .Success }}</div>{{ end }}
+<form method="POST" action="/login">
   <div>
     <label>Email:</label>
     <input type="email" name="email" required>

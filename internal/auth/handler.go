@@ -45,8 +45,11 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
         return
     }
 
-    // http.Redirect(w, r, "/login", http.StatusSeeOther)
-    ui.Render(w, "login.html", nil)
+    // Render login page with success message
+    ui.Render(w, "login.html", map[string]interface{}{
+        "Success": "Registration successful! Please log in.",
+        "IsAuthenticated": false,
+    })
 }
 
 func userExists(email, username string) bool {
@@ -70,11 +73,21 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
     email := r.FormValue("email")
     password := r.FormValue("password")
 
+    // Basic validation
+    if email == "" || password == "" {
+        ui.Render(w, "login.html", map[string]interface{}{
+            "Error":           "Email and password are required",
+            "IsAuthenticated": false,
+        })
+        return
+    }
+
     user, err := models.GetUserByEmail(email)
     if err != nil {
         ui.Render(w, "login.html", map[string]interface{}{
             "Error":           "Invalid credentials",
             "IsAuthenticated": false,
+            "Email":          email, // Preserve the email for better UX
         })
         return
     }
@@ -82,11 +95,13 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
     if !CheckPasswordHash(password, user.PasswordHash) {
         ui.Render(w, "login.html", map[string]interface{}{
             "Error":           "Invalid credentials",
-            "IsAuthenticated": IsAuthenticated(r),
+            "IsAuthenticated": false,
+            "Email":          email, // Preserve the email for better UX
         })
         return
     }
 
+    // Create session
     sessionToken := CreateSession(user.ID)
     http.SetCookie(w, &http.Cookie{
         Name:     "session_token",
@@ -96,10 +111,27 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
         Secure:   false, // Enable in production with HTTPS
         Expires:  time.Now().Add(24 * time.Hour),
     })
-    RedirectToPosts(w, true)
+
+    // Get posts and render with success message
+    posts, err := models.GetPosts()
+    if err != nil {
+        ui.Render(w, "post_list.html", map[string]interface{}{
+            "Error":          "Failed to load posts",
+            "IsAuthenticated": true,
+        })
+        return
+    }
+    
+    data := map[string]interface{}{
+        "Title":            "All Posts",
+        "Posts":            posts,
+        "IsAuthenticated":  true,
+        "Success":          "Login successful! Welcome back, " + user.Username + "!",
+    }
+    
+    ui.Render(w, "post_list.html", data)
 }
 
-// Updated LogoutHandler
 func LogoutHandler(w http.ResponseWriter, r *http.Request) {
     cookie, err := r.Cookie("session_token")
     if err == nil {
@@ -115,26 +147,22 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
             Expires: time.Unix(0, 0),
         })
     }
-    RedirectToPosts(w, false)
-}
 
-// Helper function to check authentication
-func IsAuthenticated(r *http.Request) bool {
-    return UserIDFromRequest(r) != 0
-}
-
-func RedirectToPosts(w http.ResponseWriter, isAuthenticated bool) {
     posts, err := models.GetPosts()
     if err != nil {
         http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
         return
     }
     
-    // Create a map with "Posts" key that matches your layout expectation
     data := map[string]interface{}{
         "Title":          "All Posts",
         "Posts":         posts,
-        "IsAuthenticated": isAuthenticated, // Explicitly set to true after login
+        "IsAuthenticated": false, 
     }    
     ui.Render(w, "post_list.html", data)
+}
+
+// Helper function to check authentication
+func IsAuthenticated(r *http.Request) bool {
+    return UserIDFromRequest(r) != 0
 }
