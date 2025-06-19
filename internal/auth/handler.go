@@ -45,7 +45,7 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
         return
     }
 
-    // http.Redirect(w, r, "/login", http.StatusOK)
+    // http.Redirect(w, r, "/login", http.StatusSeeOther)
     ui.Render(w, "login.html", nil)
 }
 
@@ -96,9 +96,6 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
         Secure:   false, // Enable in production with HTTPS
         Expires:  time.Now().Add(24 * time.Hour),
     })
-
-    // Redirect to posts with auth status
-    // http.Redirect(w, r, "/posts", http.StatusSeeOther)
     RedirectToPosts(w, true)
 }
 
@@ -118,9 +115,6 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
             Expires: time.Unix(0, 0),
         })
     }
-    
-    // Redirect to home page after logout
-    // http.Redirect(w, r, "/posts", http.StatusSeeOther)
     RedirectToPosts(w, false)
 }
 
