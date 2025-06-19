@@ -91,7 +91,7 @@ const (
 	authKey         contextKey = "isAuthenticated"
 )
 
-// Updated AuthMiddleware that checks authentication and adds both userID and isAuthenticated to context
+// AuthMiddleware that checks authentication and adds both userID and isAuthenticated to context
 func AuthMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		userID := auth.UserIDFromRequest(r)
@@ -104,11 +104,9 @@ func AuthMiddleware(next http.Handler) http.Handler {
 
 		// For protected routes, still redirect if not authenticated
 		if requiresAuth(r) && !isAuthenticated {
-			// http.Redirect(w, r, "/login", http.StatusSeeOther)
-            ui.Render(w, "login.html", nil)
+      ui.Render(w, "login.html", nil)
 			return
 		}
-
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
