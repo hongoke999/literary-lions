@@ -1,4 +1,7 @@
 {{ define "content" }}
+{{ if .Error }}<div class="error">{{ .Error }}</div>{{ end }}
+{{ if .Success }}<div class="success">{{ .Success }}</div>{{ end }}
+
 <h2>All Posts</h2>
 <ul>
   {{ range .Posts }}
