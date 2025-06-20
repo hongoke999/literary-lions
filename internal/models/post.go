@@ -8,6 +8,7 @@ import (
 type Post struct {
     ID         int
     UserID     int
+    Username   string
     CategoryID int
     Title      string
     Content    string
@@ -23,8 +24,10 @@ func CreatePost(userID, categoryID int, title, content string) error {
 
 func GetPosts() ([]Post, error) {
     rows, err := db.DB.Query(`
-        SELECT id, user_id, category_id, title, content, created_at
-        FROM posts ORDER BY created_at DESC`)
+        SELECT p.id, p.user_id, u.username, p.category_id, p.title, p.content, p.created_at
+        FROM posts p
+        JOIN users u ON p.user_id = u.id
+        ORDER BY p.created_at DESC`)
     if err != nil {
         return nil, err
     }
@@ -33,7 +36,7 @@ func GetPosts() ([]Post, error) {
     var posts []Post
     for rows.Next() {
         var p Post
-        err = rows.Scan(&p.ID, &p.UserID, &p.CategoryID, &p.Title, &p.Content, &p.CreatedAt)
+        err = rows.Scan(&p.ID, &p.UserID, &p.Username, &p.CategoryID, &p.Title, &p.Content, &p.CreatedAt)
         if err != nil {
             return nil, err
         }

@@ -182,7 +182,6 @@ func HomeHandler(w http.ResponseWriter, r *http.Request) {
     ui.Render(w, "post_list.html", data)
 }
 
-// Helper function to check authentication
 func IsAuthenticated(r *http.Request) bool {
     return UserIDFromRequest(r) != 0
 }

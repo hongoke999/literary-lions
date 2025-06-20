@@ -18,8 +18,7 @@ func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
         http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
         return
     }
-    
-    // Create a map with "Content" key that matches your layout expectation
+
     data := map[string]interface{}{
         "Title":          "All Posts",
         "Posts":         posts,
@@ -34,10 +33,10 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
         categories, _ := models.GetAllCategories()
         log.Println(categories)
 
-        data := ui.PostFormData{
-            Categories: categories,
-            Title:     "Create New Post",
-            IsAuthenticated: true,
+        data := map[string]interface{}{
+            "Categories":   categories,
+            "Title":        "Create New Post",
+            "IsAuthenticated": true,
         }
 
         ui.Render(w, "create_post.html", data)
