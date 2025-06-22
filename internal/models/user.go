@@ -51,3 +51,21 @@ func GetUserByEmail(email string) (*User, error) {
 	}
 	return &u, nil
 }
+
+func GetUserByID(id int) (*User, error) {
+	row := db.DB.QueryRow(
+			`SELECT id, email, username, password_hash 
+			 FROM users 
+			 WHERE id = ?`, 
+			id)
+	
+	var u User
+	err := row.Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash)
+	if err != nil {
+			if err == sql.ErrNoRows {
+					return nil, fmt.Errorf("user not found")
+			}
+			return nil, fmt.Errorf("database error: %w", err)
+	}
+	return &u, nil
+}

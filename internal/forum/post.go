@@ -2,6 +2,7 @@ package forum
 
 // Handlers for posts
 import (
+	"fmt"
 	"literary-lions/internal/auth"
 	"literary-lions/internal/middleware"
 	"literary-lions/internal/models"
@@ -23,7 +24,12 @@ func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
         "Title":          "All Posts",
         "Posts":         posts,
         "IsAuthenticated": auth.IsAuthenticated(r),
+        "Username": "",
     }
+
+    // If authenticated, get the username
+    addRegisteredUsernameToData(data, r)
+
     ui.Render(w, "post_list.html", data)
 }
 
@@ -36,8 +42,12 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
         data := map[string]interface{}{
             "Categories":   categories,
             "Title":        "Create New Post",
-            "IsAuthenticated": true,
+            "IsAuthenticated": auth.IsAuthenticated(r),
+            "Username": "",
         }
+
+        // If authenticated, get the username
+        addRegisteredUsernameToData(data, r)
 
         ui.Render(w, "create_post.html", data)
         return
@@ -57,3 +67,12 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
     ListPostsHandler(w, r)
 }
 
+func addRegisteredUsernameToData(data map[string]interface{}, r *http.Request) {
+    if auth.IsAuthenticated(r) {
+        userID := auth.UserIDFromRequest(r)
+        user, err := models.GetUserByID(userID) 
+        if err == nil {
+            data["Username"] = fmt.Sprintf("hello  %v!", user.Username)
+        }
+    }
+}
