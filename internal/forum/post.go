@@ -27,8 +27,7 @@ func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
         "Username": "",
     }
 
-    // If authenticated, get the username
-    addRegisteredUsernameToData(data, r)
+    addUserGreetingToData(data, r)
 
     ui.Render(w, "post_list.html", data)
 }
@@ -46,8 +45,7 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
             "Username": "",
         }
 
-        // If authenticated, get the username
-        addRegisteredUsernameToData(data, r)
+        addUserGreetingToData(data, r)
 
         ui.Render(w, "create_post.html", data)
         return
@@ -67,12 +65,12 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
     ListPostsHandler(w, r)
 }
 
-func addRegisteredUsernameToData(data map[string]interface{}, r *http.Request) {
+func addUserGreetingToData(data map[string]interface{}, r *http.Request) {
     if auth.IsAuthenticated(r) {
         userID := auth.UserIDFromRequest(r)
         user, err := models.GetUserByID(userID) 
         if err == nil {
-            data["Username"] = fmt.Sprintf("hello  %v!", user.Username)
+            data["Username"] = fmt.Sprintf("hello,  %v!", user.Username)
         }
     }
 }
