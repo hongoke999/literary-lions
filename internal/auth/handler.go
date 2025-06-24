@@ -6,7 +6,6 @@ import (
 	"literary-lions/internal/db"
 	"literary-lions/internal/models"
 	"literary-lions/internal/ui"
-	"log"
 	"net/http"
 	"time"
 )
@@ -164,10 +163,6 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func HomeHandler(w http.ResponseWriter, r *http.Request) {
-    log.Println("Root handler called")
-    userID := UserIDFromRequest(r)
-    log.Printf("User ID from request: %d", userID)
-
     posts, err := models.GetPosts()
     if err != nil {
         http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)

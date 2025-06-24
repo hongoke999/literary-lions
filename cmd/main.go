@@ -38,11 +38,11 @@ func main() {
 		router.RegisterRoutes(mux)
 
 		// Wrap all routes in logger middleware
-		// handler := middleware.LoggerMiddleware(
-		// 	middleware.RecoverMiddleware(mux),
-		// )
+		handler := middleware.LoggerMiddleware(
+			middleware.RecoverMiddleware(mux),
+		)
 		
-		handler := middleware.LoggerMiddleware(mux)
+		// handler := middleware.LoggerMiddleware(mux)
 
 		log.Println("Server started at :8080")
 		err := http.ListenAndServe(":8080", handler)

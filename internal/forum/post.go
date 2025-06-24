@@ -7,7 +7,6 @@ import (
 	"literary-lions/internal/middleware"
 	"literary-lions/internal/models"
 	"literary-lions/internal/ui"
-	"log"
 	"net/http"
 	"strconv"
 )
@@ -36,7 +35,6 @@ func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
 func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
     if r.Method == http.MethodGet {
         categories, _ := models.GetAllCategories()
-        log.Println(categories)
 
         data := map[string]interface{}{
             "Categories":   categories,
