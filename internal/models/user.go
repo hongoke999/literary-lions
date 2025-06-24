@@ -12,8 +12,8 @@ type User struct {
 	Email        string
 	Username     string
 	PasswordHash string
-	IsVerified   bool      // Add this field
-	CreatedAt    time.Time // Add this field
+	IsVerified   bool      
+	CreatedAt    time.Time 
 }
 
 func CreateUser(email, username, passwordHash string) error {
@@ -26,7 +26,7 @@ func CreateUser(email, username, passwordHash string) error {
 	_, err = tx.Exec(
 			`INSERT INTO users (email, username, password_hash, is_verified, created_at) 
 			 VALUES (?, ?, ?, ?, ?)`,
-			email, username, passwordHash, false, time.Now()) // Set is_verified to false initially
+			email, username, passwordHash, false, time.Now()) 
 	if err != nil {
 			return fmt.Errorf("failed to create user: %w", err)
 	}

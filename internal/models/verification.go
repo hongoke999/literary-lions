@@ -1,4 +1,3 @@
-// models/verification.go
 package models
 
 import (

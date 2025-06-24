@@ -16,7 +16,6 @@ func RegisterRoutes(mux *http.ServeMux) {
 		mux.HandleFunc("/login", auth.LoginHandler)
 		mux.HandleFunc("/logout", auth.LogoutHandler)
 		mux.HandleFunc("/posts", forum.ListPostsHandler)
-
 		mux.HandleFunc("/verify", auth.VerifyEmailHandler)
     mux.HandleFunc("/forgot-password", auth.ForgotPasswordHandler)
     mux.HandleFunc("/reset-password", auth.ResetPasswordHandler)

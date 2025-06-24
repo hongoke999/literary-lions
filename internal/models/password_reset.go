@@ -1,4 +1,3 @@
-// models/password_reset.go
 package models
 
 import (

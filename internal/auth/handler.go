@@ -1,7 +1,5 @@
 package auth
 
-// Register, login, logout
-
 import (
 	"literary-lions/internal/db"
 	"literary-lions/internal/mail"
@@ -21,50 +19,6 @@ var mailer = mail.NewMailer(
     "",           // password (empty for MailHog)
     "no-reply@literarylions.dev", // from address
 )
-
-// GET /register and POST /register
-/* func RegisterHandler(w http.ResponseWriter, r *http.Request) {
-    if r.Method == http.MethodGet {
-        ui.Render(w, "register.html", nil)
-        return
-    }
-
-    email := r.FormValue("email")
-    username := r.FormValue("username")
-    password := r.FormValue("password")
-
-    // Validate inputs
-    if email == "" || username == "" || password == "" {
-        ui.Render(w, "register.html", map[string]string{"Error": "All fields are required"})
-        return
-    }
-
-    // Check if email or username exists
-    if userExists(email, username) {
-        ui.Render(w, "register.html", map[string]string{"Error": "Email or username already exists"})
-        return
-    }
-
-    hash, err := HashPassword(password)
-    if err != nil {
-        http.Error(w, "Internal error", http.StatusInternalServerError)
-        return
-    }
-
-    err = models.CreateUser(email, username, hash)
-    if err != nil {
-        ui.Render(w, "register.html", map[string]string{"Error": "Registration failed"})
-        return
-    }
-
-    // Render login page with success message
-    ui.Render(w, "login.html", map[string]interface{}{
-        "Success": "Registration successful! Please log in.",
-        "IsAuthenticated": false,
-    })
-} */
-
-// var mailer *mail.Mailer // Initialize this in main.go with your SMTP settings
 
 func RegisterHandler(w http.ResponseWriter, r *http.Request) {
     if r.Method == http.MethodGet {

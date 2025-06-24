@@ -1,4 +1,3 @@
-// mail/mailer.go
 package mail
 
 import (

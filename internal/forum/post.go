@@ -1,6 +1,5 @@
 package forum
 
-// Handlers for posts
 import (
 	"fmt"
 	"literary-lions/internal/auth"
