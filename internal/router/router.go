@@ -27,8 +27,11 @@ func RegisterRoutes(mux *http.ServeMux) {
     mux.Handle("/like", middleware.AuthMiddleware(http.HandlerFunc(forum.LikeHandler)))
 
 		// --- Static Files ---
-		fs := http.FileServer(http.Dir("static"))
-		mux.Handle("/static/", http.StripPrefix("/static/", fs))
+		fs := http.FileServer(http.Dir("./static"))
+		mux.Handle("/static/", http.StripPrefix("/static/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+			fs.ServeHTTP(w, r)
+    })))
 
     // --- Custom 404 fallback (catch-all) ---
     mux.Handle("/404", middleware.NotFoundHandler())

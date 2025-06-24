@@ -8,32 +8,34 @@
 </head>
 
 <body>
-  <header>
-    <h1>Literary Lions Forum</h1>
-    <nav>
-      <a href="/posts">Home</a>
-      {{if .IsAuthenticated}}
-      <!-- Show Logout if user is logged in -->
-      <a href="/posts/create">New Post</a>
-      <a href="/logout">Logout</a>
-      {{if .Username}} <!-- Only show if Username is not empty -->
-      <span class="greeting-container">hello, <strong class="greeting">{{.Username}}</strong></span>
-      {{end}}
-      {{else}}
-      <!-- Show Login/Register if user is logged out -->
-      <a href="/login">Login</a>
-      <a href="/register">Register</a>
-      {{end}}
-    </nav>
-  </header>
+  <div class="container">
+    <header>
+      <h1>Literary Lions Forum</h1>
+      <nav>
+        <a href="/posts">Home</a>
+        {{if .IsAuthenticated}}
+        <!-- Show Logout if user is logged in -->
+        <a href="/posts/create">New Post</a>
+        <a href="/logout">Logout</a>
+        {{if .Username}} <!-- Only show if Username is not empty -->
+        <span class="greeting-container">hello, <strong class="greeting">{{.Username}}</strong></span>
+        {{end}}
+        {{else}}
+        <!-- Show Login/Register if user is logged out -->
+        <a href="/login">Login</a>
+        <a href="/register">Register</a>
+        {{end}}
+      </nav>
+    </header>
 
-  <main>
-    {{ template "content" . }}
-  </main>
+    <main>
+      {{ template "content" . }}
+    </main>
 
-  <footer>
-    <p>&copy; Literary Lions</p>
-  </footer>
+    <footer>
+      <p>&copy; Literary Lions</p>
+    </footer>
+  </div>
 </body>
 
 </html>
