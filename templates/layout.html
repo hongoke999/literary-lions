@@ -17,7 +17,7 @@
       <a href="/posts/create">New Post</a>
       <a href="/logout">Logout</a>
       {{if .Username}} <!-- Only show if Username is not empty -->
-      <span>{{.Username}}</span>
+      <span class="greeting-container">hello, <strong class="greeting">{{.Username}}</strong></span>
       {{end}}
       {{else}}
       <!-- Show Login/Register if user is logged out -->

@@ -23,6 +23,15 @@
   margin: 1rem 0;
 }
 
+.greeting-container {
+  padding: 1rem;
+}
+
+.greeting {
+  font-size: 1 rem;
+  font-weight: bold;
+}
+
 /* Buttons */
 .button {
   display: inline-block;
