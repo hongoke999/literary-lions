@@ -1,17 +1,64 @@
+/* Success and error messages */
 .success {
-  color: #155724;
   background-color: #d4edda;
-  padding: 10px;
-  margin: 10px 0;
-  border: 1px solid #c3e6cb;
+  color: #155724;
+  padding: 1rem;
   border-radius: 4px;
+  margin: 1rem 0;
 }
 
 .error {
-  color: #721c24;
   background-color: #f8d7da;
-  padding: 10px;
-  margin: 10px 0;
-  border: 1px solid #f5c6cb;
+  color: #721c24;
+  padding: 1rem;
   border-radius: 4px;
+  margin: 1rem 0;
+}
+
+.info {
+  background-color: #d1ecf1;
+  color: #0c5460;
+  padding: 1rem;
+  border-radius: 4px;
+  margin: 1rem 0;
+}
+
+/* Buttons */
+.button {
+  display: inline-block;
+  background: #2980b9;
+  color: white;
+  padding: 0.5rem 1rem;
+  text-decoration: none;
+  border-radius: 4px;
+  margin-top: 1rem;
+}
+
+.button:hover {
+  background: #3498db;
+}
+
+/* Form styling */
+form div {
+  margin-bottom: 1rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+input[type='email'],
+input[type='password'],
+input[type='text'],
+textarea,
+select {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+textarea {
+  min-height: 100px;
 }
