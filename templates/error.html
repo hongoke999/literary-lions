@@ -1,5 +1,15 @@
 {{ define "content" }}
-<h2>Error {{ .Code }}</h2>
-<p>{{ .Message }}</p>
-<a href="/">← Back to home</a>
+<div class="error-container">
+  <h1>{{ if eq .Code 404 }}Page Not Found{{ else }}Error {{ .Code }}{{ end }}</h1>
+  <p class="error-message">{{ .Message }}</p>
+  {{ if eq .Code 404 }}
+  <p>Please check the URL or try one of these links:</p>
+  <ul>
+    <li><a href="/">Home Page</a></li>
+    <li><a href="/posts">View Posts</a></li>
+  </ul>
+  {{ else }}
+  <p>We're sorry for the inconvenience. Please try again later.</p>
+  {{ end }}
+</div>
 {{ end }}
