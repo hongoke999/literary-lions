@@ -1,0 +1,59 @@
+{{ define "content" }}
+<div class="post-detail">
+  <!-- Post Content -->
+  <h2>{{ .Post.Title }}</h2>
+  <p class="post-meta">Posted by {{ .Post.Username }} on {{ .Post.CreatedAt.Format "Jan 2, 2006" }}</p>
+  <div class="post-content">{{ .Post.Content }}</div>
+
+  <!-- Likes/Dislikes -->
+  <div class="post-actions">
+    {{ if .IsAuthenticated }}
+    <form method="POST" action="/posts/{{ .Post.ID }}/like" style="display: inline;">
+      <button type="submit">👍 Like ({{ .Post.Likes }})</button>
+    </form>
+    <form method="POST" action="/posts/{{ .Post.ID }}/dislike" style="display: inline;">
+      <button type="submit">👎 Dislike ({{ .Post.Dislikes }})</button>
+    </form>
+    {{ else }}
+    <p>Likes: {{ .Post.Likes }} | Dislikes: {{ .Post.Dislikes }}</p>
+    <p><a href="/login">Log in</a> to react or comment.</p>
+    {{ end }}
+  </div>
+
+  <!-- Comment Form (Authenticated Users Only) -->
+  {{ if .IsAuthenticated }}
+  <div class="comment-form">
+    <h3>Add a Comment</h3>
+    <form method="POST" action="/posts/{{ .Post.ID }}/comment">
+      <textarea name="content" rows="3" required placeholder="Share your thoughts..."></textarea>
+      <button type="submit">Submit Comment</button>
+    </form>
+  </div>
+  {{ end }}
+
+  <!-- Comments Section -->
+  <div class="comments">
+    <h3>Comments ({{ len .Comments }})</h3>
+    {{ if .Comments }}
+    {{ range .Comments }}
+    <div class="comment">
+      <p class="comment-meta">
+        <strong>{{ .Username }}</strong> - {{ .CreatedAt.Format "Jan 2, 2006" }}
+        {{ if .IsAuthenticated }}
+      <form method="POST" action="/comments/{{ .ID }}/like" style="display: inline;">
+        <button type="submit">👍 ({{ .Likes }})</button>
+      </form>
+      <form method="POST" action="/comments/{{ .ID }}/dislike" style="display: inline;">
+        <button type="submit">👎 ({{ .Dislikes }})</button>
+      </form>
+      {{ end }}
+      </p>
+      <p>{{ .Content }}</p>
+    </div>
+    {{ end }}
+    {{ else }}
+    <p>No comments yet. Be the first to comment!</p>
+    {{ end }}
+  </div>
+</div>
+{{ end }}

@@ -8,6 +8,8 @@ import (
 	"literary-lions/internal/ui"
 	"net/http"
 	"strconv"
+	"strings"
+	"time"
 )
 
 // GET /posts
@@ -70,4 +72,53 @@ func addUserGreetingToData(data map[string]interface{}, r *http.Request) {
             data["Username"] = fmt.Sprintf("%v!", user.Username)
         }
     }
+}
+
+
+func PostDetailHandler(w http.ResponseWriter, r *http.Request) {
+	// Extract post ID from URL
+	pathParts := strings.Split(r.URL.Path, "/")
+	if len(pathParts) < 3 {
+		http.Error(w, "Invalid post ID", http.StatusBadRequest)
+		return
+	}
+	postID := pathParts[2]
+
+	// Convert to int if needed (assuming your DB uses integer IDs)
+	_, err := strconv.Atoi(postID)
+	if err != nil {
+		http.Error(w, "Invalid post ID", http.StatusBadRequest)
+		return
+	}
+
+	// For now, use the dummy data - replace with DB lookup later
+	post := map[string]interface{}{
+		"ID":        postID,
+		"Title":     "Sample Post Title",
+		"Content":   "This is a sample post content for post " + postID,
+		"Username":  "booklover42",
+		"CreatedAt": time.Now(),
+		"Likes":     15,
+		"Dislikes":  2,
+	}
+
+	comments := []map[string]interface{}{
+		{
+			"ID":        "1",
+			"Content":   "Great post! I completely agree with your analysis.",
+			"Username":  "literaryfan",
+			"CreatedAt": time.Now().Add(-time.Hour * 2),
+			"Likes":     5,
+			"Dislikes":  0,
+		},
+	}
+
+	data := map[string]interface{}{
+		"Title":         "Post Details",
+		"Post":          post,
+		"Comments":      comments,
+		"IsAuthenticated": auth.IsAuthenticated(r),
+	}
+
+	ui.Render(w, "post_detail.html", data)
 }
