@@ -282,33 +282,6 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 	ui.Render(w, "post_list.html", data)
 }
 
-/* func LogoutHandler(w http.ResponseWriter, r *http.Request) {
-	cookie, err := r.Cookie("session_token")
-	if err == nil {
-			db.DB.Exec("DELETE FROM sessions WHERE token = ?", cookie.Value)
-			http.SetCookie(w, &http.Cookie{
-					Name:    "session_token",
-					Value:   "",
-					Path:    "/",
-					MaxAge:  -1,
-					Expires: time.Unix(0, 0),
-			})
-	}
-
-	posts, err := models.GetPostsWithFilters(0, 0, "") // No filters for logged out view
-	if err != nil {
-			errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch posts", err))
-			return
-	}
-	
-	data := map[string]interface{}{
-			"Title":           "All Posts",
-			"Posts":           posts,
-			"IsAuthenticated": false, 
-	}    
-	ui.Render(w, "post_list.html", data)
-} */
-
 func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	// Clear the session cookie
 	cookie, err := r.Cookie("session_token")
