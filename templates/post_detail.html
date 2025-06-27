@@ -2,8 +2,8 @@
 <div class="post-detail">
   <!-- Post Content -->
   <h2>{{ .Post.Title }}</h2>
-  <p class="post-meta">Posted by {{ .Post.Username }} on {{ .Post.CreatedAt.Format "Jan 2, 2006" }}</p>
   <div class="post-content">{{ .Post.Content }}</div>
+  <p class="post-meta">Posted by {{ .Post.Username }} on {{ .Post.CreatedAt.Format "Jan 2, 2006" }}</p>
 
   <!-- Likes/Dislikes -->
   <div class="post-actions">
@@ -25,8 +25,12 @@
   <div class="comment-form">
     <h3>Add a Comment</h3>
     <form method="POST" action="/posts/{{ .Post.ID }}/comment">
-      <textarea name="content" rows="3" required placeholder="Share your thoughts..."></textarea>
-      <button type="submit">Submit Comment</button>
+      <div>
+        <textarea name="content" rows="3" required placeholder="Share your thoughts..."></textarea>
+      </div>
+      <div>
+        <button type="submit">Submit Comment</button>
+      </div>
     </form>
   </div>
   {{ end }}
@@ -36,19 +40,25 @@
     <h3>Comments ({{ len .Comments }})</h3>
     {{ if .Comments }}
     {{ range .Comments }}
+
+    <!-- Likes/Dislikes -->
     <div class="comment">
       <p class="comment-meta">
         <strong>{{ .Username }}</strong> - {{ .CreatedAt.Format "Jan 2, 2006" }}
-        {{ if .IsAuthenticated }}
+        <!-- Comment content -->
+      <div class="comment-content">{{ .Content }}</div><br>
+
+      {{ if $.IsAuthenticated }}
       <form method="POST" action="/comments/{{ .ID }}/like" style="display: inline;">
-        <button type="submit">👍 ({{ .Likes }})</button>
+        <button type="submit">👍 Like ({{ .Likes }})</button>
       </form>
       <form method="POST" action="/comments/{{ .ID }}/dislike" style="display: inline;">
-        <button type="submit">👎 ({{ .Dislikes }})</button>
+        <button type="submit">👎 Dislike ({{ .Dislikes }})</button>
       </form>
+      {{ else }}
+      <p>Likes: {{ .Likes }} | Dislikes: {{ .Dislikes }}</p>
       {{ end }}
       </p>
-      <p>{{ .Content }}</p>
     </div>
     {{ end }}
     {{ else }}

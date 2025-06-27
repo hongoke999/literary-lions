@@ -15,15 +15,18 @@ func RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/logout", auth.LogoutHandler)
 
 	mux.HandleFunc("/posts", forum.ListPostsHandler)
-	mux.HandleFunc("/posts/", forum.PostDetailHandler) // need implementation
+	mux.HandleFunc("/posts/", forum.PostDetailHandler) // need actual implementation
 	mux.HandleFunc("/verify", auth.VerifyEmailHandler)
 	mux.HandleFunc("/forgot-password", auth.ForgotPasswordHandler)
 	mux.HandleFunc("/reset-password", auth.ResetPasswordHandler)
 
 	// --- Protected Routes ---
 	mux.Handle("/posts/create", middleware.AuthMiddleware(http.HandlerFunc(forum.CreatePostHandler)))
-	mux.Handle("/posts/comment", middleware.AuthMiddleware(http.HandlerFunc(forum.AddCommentHandler)))
-	mux.Handle("/like", middleware.AuthMiddleware(http.HandlerFunc(forum.LikeHandler)))
+	mux.Handle("/posts/comment", middleware.AuthMiddleware(http.HandlerFunc(forum.AddCommentHandler)))  // need actual implementation
+	mux.Handle("/posts/{postID}/like", middleware.AuthMiddleware(http.HandlerFunc(forum.LikePostHandler)))  // need actual implementation
+	mux.Handle("/posts/{postID}/dislike", middleware.AuthMiddleware(http.HandlerFunc(forum.DislikePostHandler)))  // need actual implementation
+	mux.Handle("/comments/{commentID}/like", middleware.AuthMiddleware(http.HandlerFunc(forum.LikeCommentHandler)))  // need actual implementation
+	mux.Handle("/comments/{commentID}/dislike", middleware.AuthMiddleware(http.HandlerFunc(forum.DislikeCommentHandler)))  // need actual implementation
 
 	// --- Static Files ---
 	fs := http.FileServer(http.Dir("./static"))
