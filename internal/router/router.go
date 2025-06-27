@@ -27,6 +27,7 @@ func RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("/posts/{postID}/dislike", middleware.AuthMiddleware(http.HandlerFunc(forum.DislikePostHandler)))  // need actual implementation
 	mux.Handle("/comments/{commentID}/like", middleware.AuthMiddleware(http.HandlerFunc(forum.LikeCommentHandler)))  // need actual implementation
 	mux.Handle("/comments/{commentID}/dislike", middleware.AuthMiddleware(http.HandlerFunc(forum.DislikeCommentHandler)))  // need actual implementation
+	mux.Handle("/profile", middleware.AuthMiddleware(http.HandlerFunc(forum.ProfileHandler))) // need actual implementation
 
 	// --- Static Files ---
 	fs := http.FileServer(http.Dir("./static"))

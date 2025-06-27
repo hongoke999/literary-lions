@@ -1,0 +1,62 @@
+{{ define "content" }}
+<div class="profile-container">
+  <h2>User Profile</h2>
+
+  <div class="profile-header">
+    <div class="avatar-placeholder"></div>
+    <h1>{{ .User.Username }}</h1>
+    <p>Member since {{ .User.CreatedAt.Format "Jan 2, 2006" }}</p>
+  </div>
+
+  <div class="profile-stats">
+    <div class="stat-item">
+      <span class="stat-number">{{ .Stats.PostCount }}</span>
+      <span class="stat-label">Posts</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-number">{{ .Stats.CommentCount }}</span>
+      <span class="stat-label">Comments</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-number">{{ .Stats.LikesReceived }}</span>
+      <span class="stat-label">Likes Received</span>
+    </div>
+  </div>
+
+  <div class="profile-sections">
+    <div class="profile-section">
+      <h3>Recent Posts</h3>
+      {{ if .RecentPosts }}
+      <ul class="post-list">
+        {{ range .RecentPosts }}
+        <li>
+          <h4><a href="/posts/{{ .ID }}">{{ .Title }}</a></h4>
+          <p>{{ .Content }}</p>
+          <small>{{ .CreatedAt.Format "Jan 2, 2006" }} · {{ .LikeCount }} likes</small>
+        </li>
+        {{ end }}
+      </ul>
+      {{ else }}
+      <p>No posts yet.</p>
+      {{ end }}
+    </div>
+
+    <div class="profile-section">
+      <h3>Recent Comments</h3>
+      {{ if .RecentComments }}
+      <ul class="comment-list">
+        {{ range .RecentComments }}
+        <li>
+          <p>{{ .Content }}</p>
+          <small>On <a href="/posts/{{ .PostID }}">post #{{ .PostID }}</a> · {{ .CreatedAt.Format "Jan 2, 2006"
+            }}</small>
+        </li>
+        {{ end }}
+      </ul>
+      {{ else }}
+      <p>No comments yet.</p>
+      {{ end }}
+    </div>
+  </div>
+</div>
+{{ end }}
