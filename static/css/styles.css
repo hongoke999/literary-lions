@@ -230,3 +230,8 @@ textarea {
 aside {
   margin: 1em 0;
 }
+
+.button-delete {
+  display: flex;
+  justify-content: flex-end;
+}

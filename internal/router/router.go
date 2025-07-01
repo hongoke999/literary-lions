@@ -21,7 +21,6 @@ func RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/reset-password", auth.ResetPasswordHandler)
 
 	// --- Protected Routes ---
-	// mux.Handle("/posts/{id}", middleware.AuthMiddleware(http.HandlerFunc(forum.PostDetailHandler)))
 	mux.Handle("/posts/create", middleware.AuthMiddleware(http.HandlerFunc(forum.CreatePostHandler)))
 	mux.Handle("/posts/edit/", middleware.AuthMiddleware(http.HandlerFunc(forum.EditPostHandler)))
 	mux.Handle("/posts/delete/", middleware.AuthMiddleware(http.HandlerFunc(forum.DeletePostHandler)))

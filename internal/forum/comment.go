@@ -4,20 +4,106 @@ package forum
 import (
 	"literary-lions/internal/auth"
 	"literary-lions/internal/models"
+	"literary-lions/internal/ui"
 	"net/http"
 	"strconv"
 )
 
 func AddCommentHandler(w http.ResponseWriter, r *http.Request) {
-    postID, _ := strconv.Atoi(r.FormValue("post_id"))
+    if r.Method != http.MethodPost {
+        ui.Render(w, "error.html", map[string]interface{}{
+            "Error": "Method not allowed",
+            "IsAuthenticated": auth.IsAuthenticated(r),
+        })
+        return
+    }
+
+    postID, err := strconv.Atoi(r.FormValue("post_id"))
+    if err != nil {
+        ui.Render(w, "error.html", map[string]interface{}{
+            "Error": "Invalid post ID",
+            "IsAuthenticated": auth.IsAuthenticated(r),
+        })
+        return
+    }
+
     content := r.FormValue("content")
     userID := auth.UserIDFromRequest(r)
 
     if content == "" {
-        http.Error(w, "Empty comment", http.StatusBadRequest)
+        ui.Render(w, "error.html", map[string]interface{}{
+            "Error": "Comment cannot be empty",
+            "IsAuthenticated": auth.IsAuthenticated(r),
+        })
         return
     }
 
-    _ = models.CreateComment(postID, userID, content)
-    http.Redirect(w, r, r.Referer(), http.StatusSeeOther)
+    err = models.CreateComment(postID, userID, content)
+    if err != nil {
+        ui.Render(w, "error.html", map[string]interface{}{
+            "Error": "Failed to create comment",
+            "IsAuthenticated": auth.IsAuthenticated(r),
+        })
+        return
+    }
+
+    // Get the post to render the updated post detail page
+    post, err := models.GetPostByID(postID)
+    if err != nil {
+        ui.Render(w, "error.html", map[string]interface{}{
+            "Error": "Failed to load post",
+            "IsAuthenticated": auth.IsAuthenticated(r),
+        })
+        return
+    }
+
+    // Fetch comments for the post
+    comments, err := models.GetCommentsByPost(postID)
+    if err != nil {
+        ui.Render(w, "error.html", map[string]interface{}{
+            "Error": "Failed to load comments",
+            "IsAuthenticated": auth.IsAuthenticated(r),
+        })
+        return
+    }
+
+    // Convert comments to the format expected by the template
+    var commentData []map[string]interface{}
+    for _, c := range comments {
+        user, err := models.GetUserByID(c.UserID)
+        username := "unknown"
+        if err == nil {
+            username = user.Username
+        }
+
+        likes, dislikes, err := models.CountLikes("comment", c.ID)
+        if err != nil {
+            likes, dislikes = 0, 0
+        }
+
+        commentData = append(commentData, map[string]interface{}{
+            "ID":        c.ID,
+            "Username":  username,
+            "Content":   c.Content,
+            "CreatedAt": c.CreatedAt,
+            "Likes":     likes,
+            "Dislikes":  dislikes,
+            "UserID":    c.UserID,
+        })
+    }
+
+    data := map[string]interface{}{
+        "Title":          post.Title,
+        "Post":          post,
+        "Comments":      commentData,
+        "IsAuthenticated": auth.IsAuthenticated(r),
+        "Success":       "Comment added successfully!",
+    }
+
+    if auth.IsAuthenticated(r) {
+        data["UserID"] = userID
+        data["IsOwner"] = (post.UserID == userID)
+    }
+
+    ui.Render(w, "post_detail.html", data)
 }

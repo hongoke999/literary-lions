@@ -1,4 +1,6 @@
 {{ define "content" }}
+{{ if .Success }}<div class="success">{{ .Success }}</div>
+{{ end }}
 <div class="container">
   <article class="post">
     <h1>{{ .Post.Title }}</h1>
@@ -18,31 +20,30 @@
       {{ .Post.Content }}
     </div>
 
-    <div class="post-stats">
-      <span>{{ .Post.LikeCount }} likes</span>
-      <span>{{ .Post.DislikeCount }} dislikes</span> <!-- Now safe to access -->
-    </div>
-
-    {{ if .IsAuthenticated }}
     <div class="post-actions">
+      {{ if .IsAuthenticated }}
       {{ if .IsOwner }}
       <a href="/posts/edit/{{ .Post.ID }}" class="button">Edit</a>
       <form action="/posts/delete/{{ .Post.ID }}" method="POST" style="display: inline;">
         <button type="submit" class="button danger">Trash</button>
       </form>
-      {{ end }}
+      {{ else }}
       <form action="/posts/like/{{ .Post.ID }}" method="POST" style="display: inline;">
         <button type="submit" class="button {{ if eq .UserLikeStatus 1 }}active{{ end }}">
-          Like
+          👍 Like ({{ .Post.LikeCount }})
         </button>
       </form>
       <form action="/posts/dislike/{{ .Post.ID }}" method="POST" style="display: inline;">
         <button type="submit" class="button {{ if eq .UserLikeStatus -1 }}active{{ end }}">
-          Dislike
+          👎 Dislike ({{ .Post.DislikeCount }})
         </button>
       </form>
+      {{ end }}
+      {{ else }}
+      <p>Likes: {{ .Post.LikeCount }} | Dislikes: {{ .Post.DislikeCount }}</p>
+      <p><a href="/login">Log in</a> to react or comment.</p>
+      {{ end }}
     </div>
-    {{ end }}
   </article>
 
   <section class="comments">
@@ -53,13 +54,14 @@
       <input type="hidden" name="post_id" value="{{ .Post.ID }}">
       <div>
         <label for="comment_content">Add your comment:</label>
-        <textarea id="comment_content" name="content" rows="3" required></textarea>
+        <textarea id="comment_content" name="content" rows="3" required placeholder="Share your thoughts..."></textarea>
       </div>
-      <button type="submit" class="button">Post Comment</button>
+      <button type="submit" class="button">Submit Comment</button>
     </form>
     {{ end }}
 
     <div class="comment-list">
+      {{ if .Comments }}
       {{ range .Comments }}
       <div class="comment">
         <div class="comment-header">
@@ -70,18 +72,29 @@
           {{ .Content }}
         </div>
         <div class="comment-actions">
-          <span class="likes">{{ .Likes }} likes</span>
-          <span class="dislikes">{{ .Dislikes }} dislikes</span>
-          {{ if $.IsAuthenticated }}
+          <span>Likes: {{ .Likes }} | Dislikes: {{ .Dislikes }}</span>
+          {{ if and $.IsAuthenticated (not (eq $.UserID .UserID)) }}
           <form action="/comments/like/{{ .ID }}" method="POST" style="display: inline;">
-            <button type="submit" class="button small">Like</button>
+            <button type="submit" class="button small {{ if eq .UserLikeStatus 1 }}active{{ end }}">
+              👍 Like
+            </button>
           </form>
           <form action="/comments/dislike/{{ .ID }}" method="POST" style="display: inline;">
-            <button type="submit" class="button small">Dislike</button>
+            <button type="submit" class="button small {{ if eq .UserLikeStatus -1 }}active{{ end }}">
+              👎 Dislike
+            </button>
+          </form>
+          {{ end }}
+          {{ if and $.IsAuthenticated (eq $.UserID .UserID) }}
+          <form action="/comments/delete/{{ .ID }}" method="POST">
+            <button type="submit" class="button small danger">Delete</button>
           </form>
           {{ end }}
         </div>
       </div>
+      {{ end }}
+      {{ else }}
+      <p>No comments yet. Be the first to comment!</p>
       {{ end }}
     </div>
   </section>

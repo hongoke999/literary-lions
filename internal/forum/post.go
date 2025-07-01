@@ -2,16 +2,15 @@ package forum
 
 import (
 	"database/sql"
-	"fmt"
 	"literary-lions/internal/auth"
 	"literary-lions/internal/middleware"
 	"literary-lions/internal/models"
 	"literary-lions/internal/ui"
+	"literary-lions/internal/utils"
 	"log"
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 )
 
 // GET /posts
@@ -54,7 +53,7 @@ func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
 		"Username":       "",
 	}
 
-	addUserGreetingToData(data, r)
+	utils.AddUserGreetingToData(data, r)
 	ui.Render(w, "post_list.html", data)
 }
 
@@ -77,7 +76,7 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 			"IsEdit":         false,
 		}
 
-		addUserGreetingToData(data, r)
+		utils.AddUserGreetingToData(data, r)
 		ui.Render(w, "create_post.html", data)
 		return
 	}
@@ -160,7 +159,7 @@ func EditPostHandler(w http.ResponseWriter, r *http.Request) {
 			"IsEdit":         true,
 		}
 
-		addUserGreetingToData(data, r)
+		utils.AddUserGreetingToData(data, r)
 		ui.Render(w, "create_post.html", data)
 		return
 	}
@@ -198,7 +197,7 @@ func EditPostHandler(w http.ResponseWriter, r *http.Request) {
 		"IsAuthenticated": true,
 		"IsOwner":       true,
 	}
-	addUserGreetingToData(data, r)
+	utils.AddUserGreetingToData(data, r)
 	ui.Render(w, "post_detail.html", data)
 }
 
@@ -235,61 +234,76 @@ func DeletePostHandler(w http.ResponseWriter, r *http.Request) {
 func PostDetailHandler(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/posts/")
 	if path == "" {
-		http.Error(w, "Missing post ID", http.StatusBadRequest)
-		return
+			http.Error(w, "Missing post ID", http.StatusBadRequest)
+			return
 	}
 
 	postID, err := strconv.Atoi(path)
 	if err != nil || postID <= 0 {
-		http.Error(w, "Invalid post ID", http.StatusBadRequest)
-		return
+			http.Error(w, "Invalid post ID", http.StatusBadRequest)
+			return
 	}
 
 	post, err := models.GetPostByID(postID)
 	if err != nil {
-		if err == sql.ErrNoRows {
-			http.Error(w, "Post not found", http.StatusNotFound)
-		} else {
-			log.Printf("Error fetching post: %v", err)
-			http.Error(w, "Internal server error", http.StatusInternalServerError)
-		}
-		return
+			if err == sql.ErrNoRows {
+					http.Error(w, "Post not found", http.StatusNotFound)
+			} else {
+					log.Printf("Error fetching post: %v", err)
+					http.Error(w, "Internal server error", http.StatusInternalServerError)
+			}
+			return
 	}
 
-	// Dummy comments data with dislike counts
-	comments := []map[string]interface{}{
-		{
-			"ID":        1,
-			"Username":  "bookworm",
-			"Content":   "Great post!",
-			"CreatedAt": time.Now().Add(-2 * time.Hour),
-			"Likes":     5,
-			"Dislikes":  1,
-		},
+	// Fetch actual comments for the post
+	comments, err := models.GetCommentsByPost(postID)
+	if err != nil {
+			log.Printf("Error fetching comments: %v", err)
+			http.Error(w, "Failed to load comments", http.StatusInternalServerError)
+			return
+	}
+
+	// Convert comments to the format expected by the template
+	var commentData []map[string]interface{}
+	for _, c := range comments {
+			// Get username for each comment
+			user, err := models.GetUserByID(c.UserID)
+			username := "unknown"
+			if err == nil {
+					username = user.Username
+			}
+
+			// Get like/dislike counts for each comment
+			likes, dislikes, err := models.CountLikes("comment", c.ID)
+			if err != nil {
+					log.Printf("Error counting likes for comment %d: %v", c.ID, err)
+					likes, dislikes = 0, 0
+			}
+
+			commentData = append(commentData, map[string]interface{}{
+					"ID":        c.ID,
+					"Username":  username,
+					"Content":   c.Content,
+					"CreatedAt": c.CreatedAt,
+					"Likes":     likes,
+					"Dislikes":  dislikes,
+					"UserID":    c.UserID,
+			})
 	}
 
 	data := map[string]interface{}{
-		"Title":          post.Title,
-		"Post":          post,
-		"Comments":      comments,
-		"IsAuthenticated": auth.IsAuthenticated(r),
+			"Title":          post.Title,
+			"Post":          post,
+			"Comments":      commentData,
+			"IsAuthenticated": auth.IsAuthenticated(r),
 	}
 
 	if auth.IsAuthenticated(r) {
-		userID := auth.UserIDFromRequest(r)
-		data["IsOwner"] = (post.UserID == userID)
+			userID := auth.UserIDFromRequest(r)
+			data["UserID"] = userID
+			data["IsOwner"] = (post.UserID == userID)
 	}
 
-	addUserGreetingToData(data, r)
+	utils.AddUserGreetingToData(data, r)
 	ui.Render(w, "post_detail.html", data)
-}
-
-func addUserGreetingToData(data map[string]interface{}, r *http.Request) {
-	if auth.IsAuthenticated(r) {
-		userID := auth.UserIDFromRequest(r)
-		user, err := models.GetUserByID(userID) 
-		if err == nil {
-			data["Username"] = fmt.Sprintf("%v!", user.Username)
-		}
-	}
 }
