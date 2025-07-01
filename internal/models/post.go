@@ -146,3 +146,15 @@ func GetPostsWithFilters(userID, categoryID int, filter string) ([]Post, error) 
 
     return posts, nil
 }
+
+func CountUserDrafts(userID int) (int, error) {
+    var count int
+    err := db.DB.QueryRow(`
+        SELECT COUNT(*) FROM posts 
+        WHERE user_id = ? AND status = 'draft' AND status != 'deleted'`,
+        userID).Scan(&count)
+    if err != nil {
+        return 0, fmt.Errorf("failed to count drafts: %w", err)
+    }
+    return count, nil
+}

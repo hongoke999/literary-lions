@@ -29,7 +29,7 @@
       </nav>
       <aside>
         {{if .IsAuthenticated}}
-        <a href="">Draft(3)</a>
+        <a href="/posts?filter=drafts">Drafts ({{.DraftCount}})</a>
         <a href="">Trash(2)</a>
         {{end}}
       </aside>
