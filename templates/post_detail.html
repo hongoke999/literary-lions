@@ -1,69 +1,89 @@
 {{ define "content" }}
-<div class="post-detail">
-  <!-- Post Content -->
-  <h2>{{ .Post.Title }}</h2>
-  <div class="post-content">{{ .Post.Content }}</div>
-  <p class="post-meta">Posted by {{ .Post.Username }} on {{ .Post.CreatedAt.Format "Jan 2, 2006" }}</p>
+<div class="container">
+  <article class="post">
+    <h1>{{ .Post.Title }}</h1>
 
-  <!-- Likes/Dislikes -->
-  <div class="post-actions">
-    {{ if .IsAuthenticated }}
-    <form method="POST" action="/posts/{{ .Post.ID }}/like" style="display: inline;">
-      <button type="submit">👍 Like ({{ .Post.Likes }})</button>
-    </form>
-    <form method="POST" action="/posts/{{ .Post.ID }}/dislike" style="display: inline;">
-      <button type="submit">👎 Dislike ({{ .Post.Dislikes }})</button>
-    </form>
-    {{ else }}
-    <p>Likes: {{ .Post.Likes }} | Dislikes: {{ .Post.Dislikes }}</p>
-    <p><a href="/login">Log in</a> to react or comment.</p>
-    {{ end }}
-  </div>
-
-  <!-- Comment Form (Authenticated Users Only) -->
-  {{ if .IsAuthenticated }}
-  <div class="comment-form">
-    <h3>Add a Comment</h3>
-    <form method="POST" action="/posts/{{ .Post.ID }}/comment">
-      <div>
-        <textarea name="content" rows="3" required placeholder="Share your thoughts..."></textarea>
-      </div>
-      <div>
-        <button type="submit">Submit Comment</button>
-      </div>
-    </form>
-  </div>
-  {{ end }}
-
-  <!-- Comments Section -->
-  <div class="comments">
-    <h3>Comments ({{ len .Comments }})</h3>
-    {{ if .Comments }}
-    {{ range .Comments }}
-
-    <!-- Likes/Dislikes -->
-    <div class="comment">
-      <p class="comment-meta">
-        <strong>{{ .Username }}</strong> - {{ .CreatedAt.Format "Jan 2, 2006" }}
-        <!-- Comment content -->
-      <div class="comment-content">{{ .Content }}</div><br>
-
-      {{ if $.IsAuthenticated }}
-      <form method="POST" action="/comments/{{ .ID }}/like" style="display: inline;">
-        <button type="submit">👍 Like ({{ .Likes }})</button>
-      </form>
-      <form method="POST" action="/comments/{{ .ID }}/dislike" style="display: inline;">
-        <button type="submit">👎 Dislike ({{ .Dislikes }})</button>
-      </form>
-      {{ else }}
-      <p>Likes: {{ .Likes }} | Dislikes: {{ .Dislikes }}</p>
+    <div class="post-meta">
+      <span>Posted by {{ .Post.Username }}</span>
+      <span>on {{ .Post.CreatedAt.Format "Jan 2, 2006" }}</span>
+      {{ if .Post.UpdatedAt }}
+      <span>(updated {{ .Post.UpdatedAt.Format "Jan 2, 2006" }})</span>
       {{ end }}
-      </p>
+      {{ if eq .Post.Status "draft" }}
+      <span class="draft-badge">Draft</span>
+      {{ end }}
+    </div>
+
+    <div class="post-content">
+      {{ .Post.Content }}
+    </div>
+
+    <div class="post-stats">
+      <span>{{ .Post.LikeCount }} likes</span>
+      <span>{{ .Post.DislikeCount }} dislikes</span> <!-- Now safe to access -->
+    </div>
+
+    {{ if .IsAuthenticated }}
+    <div class="post-actions">
+      {{ if .IsOwner }}
+      <a href="/posts/edit/{{ .Post.ID }}" class="button">Edit</a>
+      <form action="/posts/delete/{{ .Post.ID }}" method="POST" style="display: inline;">
+        <button type="submit" class="button danger">Trash</button>
+      </form>
+      {{ end }}
+      <form action="/posts/like/{{ .Post.ID }}" method="POST" style="display: inline;">
+        <button type="submit" class="button {{ if eq .UserLikeStatus 1 }}active{{ end }}">
+          Like
+        </button>
+      </form>
+      <form action="/posts/dislike/{{ .Post.ID }}" method="POST" style="display: inline;">
+        <button type="submit" class="button {{ if eq .UserLikeStatus -1 }}active{{ end }}">
+          Dislike
+        </button>
+      </form>
     </div>
     {{ end }}
-    {{ else }}
-    <p>No comments yet. Be the first to comment!</p>
+  </article>
+
+  <section class="comments">
+    <h2>Comments ({{ len .Comments }})</h2>
+
+    {{ if .IsAuthenticated }}
+    <form method="POST" action="/posts/comment">
+      <input type="hidden" name="post_id" value="{{ .Post.ID }}">
+      <div>
+        <label for="comment_content">Add your comment:</label>
+        <textarea id="comment_content" name="content" rows="3" required></textarea>
+      </div>
+      <button type="submit" class="button">Post Comment</button>
+    </form>
     {{ end }}
-  </div>
+
+    <div class="comment-list">
+      {{ range .Comments }}
+      <div class="comment">
+        <div class="comment-header">
+          <strong>{{ .Username }}</strong>
+          <span>{{ .CreatedAt.Format "Jan 2, 2006 15:04" }}</span>
+        </div>
+        <div class="comment-content">
+          {{ .Content }}
+        </div>
+        <div class="comment-actions">
+          <span class="likes">{{ .Likes }} likes</span>
+          <span class="dislikes">{{ .Dislikes }} dislikes</span>
+          {{ if $.IsAuthenticated }}
+          <form action="/comments/like/{{ .ID }}" method="POST" style="display: inline;">
+            <button type="submit" class="button small">Like</button>
+          </form>
+          <form action="/comments/dislike/{{ .ID }}" method="POST" style="display: inline;">
+            <button type="submit" class="button small">Dislike</button>
+          </form>
+          {{ end }}
+        </div>
+      </div>
+      {{ end }}
+    </div>
+  </section>
 </div>
 {{ end }}
