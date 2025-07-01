@@ -57,10 +57,10 @@ import (
 	ui.Render(w, "post_list.html", data)
 } */
 
-func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
+/* func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
 	categoryID, _ := strconv.Atoi(r.URL.Query().Get("category"))
 	filter := r.URL.Query().Get("filter")
-	
+
 	var userID int
 	var draftCount int
 	if auth.IsAuthenticated(r) {
@@ -103,6 +103,65 @@ func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
 		"IsAuthenticated": auth.IsAuthenticated(r),
 		"Username":       "",
 		"DraftCount":     draftCount,
+	}
+
+	utils.AddUserGreetingToData(data, r)
+	ui.Render(w, "post_list.html", data)
+} */
+ 
+func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
+	categoryID, _ := strconv.Atoi(r.URL.Query().Get("category"))
+	filter := r.URL.Query().Get("filter")
+	
+	var userID int
+	var draftCount, trashCount int
+	if auth.IsAuthenticated(r) {
+		userID = auth.UserIDFromRequest(r)
+		// Get draft count for authenticated users
+		var err error
+		draftCount, err = models.CountUserDrafts(userID)
+		if err != nil {
+			log.Printf("Failed to count drafts: %v", err)
+			// Continue without draft count
+		}
+		// Get trash count for authenticated users
+		trashCount, err = models.CountUserTrash(userID)
+		if err != nil {
+			log.Printf("Failed to count trash: %v", err)
+			// Continue without trash count
+		}
+	}
+
+	categories, err := models.GetAllCategories()
+	if err != nil {
+		log.Printf("Failed to fetch categories: %v", err)
+		http.Error(w, "Failed to fetch categories", http.StatusInternalServerError)
+		return
+	}
+
+	posts, err := models.GetPostsWithFilters(userID, categoryID, filter)
+	if err != nil {
+		log.Printf("Failed to fetch posts: %v", err)
+		http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
+		return
+	}
+
+	categoryMap := make(map[int]models.Category)
+	for _, cat := range categories {
+		categoryMap[cat.ID] = cat
+	}
+
+	data := map[string]interface{}{
+		"Title":          "All Posts",
+		"Posts":          posts,
+		"Categories":     categories,
+		"CategoryMap":    categoryMap,
+		"CurrentCategory": categoryID,
+		"CurrentFilter":   filter,
+		"IsAuthenticated": auth.IsAuthenticated(r),
+		"Username":       "",
+		"DraftCount":     draftCount,
+		"TrashCount":     trashCount,
 	}
 
 	utils.AddUserGreetingToData(data, r)

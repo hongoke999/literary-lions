@@ -30,7 +30,7 @@
       <aside>
         {{if .IsAuthenticated}}
         <a href="/posts?filter=drafts">Drafts ({{.DraftCount}})</a>
-        <a href="">Trash(2)</a>
+        <a href="/posts?filter=trash">Trash ({{.TrashCount}})</a>
         {{end}}
       </aside>
     </header>
