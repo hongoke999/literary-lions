@@ -1,10 +1,10 @@
 package forum
 
-// Handlers for comments
 import (
 	"literary-lions/internal/auth"
 	"literary-lions/internal/models"
 	"literary-lions/internal/ui"
+	"literary-lions/internal/utils"
 	"net/http"
 	"strconv"
 )
@@ -47,7 +47,7 @@ func AddCommentHandler(w http.ResponseWriter, r *http.Request) {
         return
     }
 
-    // Get the post to render the updated post detail page
+    // Get updated post data with counts
     post, err := models.GetPostByID(postID)
     if err != nil {
         ui.Render(w, "error.html", map[string]interface{}{
@@ -57,7 +57,13 @@ func AddCommentHandler(w http.ResponseWriter, r *http.Request) {
         return
     }
 
-    // Fetch comments for the post
+    // Get counts for authenticated users
+    var draftCount, trashCount int
+    if auth.IsAuthenticated(r) {
+        draftCount, _ = models.CountUserDrafts(userID)
+        trashCount, _ = models.CountUserTrash(userID)
+    }
+
     comments, err := models.GetCommentsByPost(postID)
     if err != nil {
         ui.Render(w, "error.html", map[string]interface{}{
@@ -67,7 +73,6 @@ func AddCommentHandler(w http.ResponseWriter, r *http.Request) {
         return
     }
 
-    // Convert comments to the format expected by the template
     var commentData []map[string]interface{}
     for _, c := range comments {
         user, err := models.GetUserByID(c.UserID)
@@ -98,6 +103,8 @@ func AddCommentHandler(w http.ResponseWriter, r *http.Request) {
         "Comments":      commentData,
         "IsAuthenticated": auth.IsAuthenticated(r),
         "Success":       "Comment added successfully!",
+        "DraftCount":    draftCount,
+        "TrashCount":    trashCount,
     }
 
     if auth.IsAuthenticated(r) {
@@ -105,5 +112,6 @@ func AddCommentHandler(w http.ResponseWriter, r *http.Request) {
         data["IsOwner"] = (post.UserID == userID)
     }
 
+    utils.AddUserGreetingToData(data, r)
     ui.Render(w, "post_detail.html", data)
 }

@@ -1,24 +1,7 @@
 {{ define "content" }}
 <div class="container">
   {{ if .Success }}
-  <div class="success-message">
-    {{ .Success }}
-    <a href="/posts">View all posts</a> or <a href="/posts?filter=trash">stay in trash</a>
-  </div>
-  {{ end }}
-
-  {{ if .Error }}
-  <div class="error-message">
-    {{ .Error }}
-  </div>
-  {{ end }}
-
-  <h1>{{ .Title }}</h1>
-
-  {{ if eq .CurrentFilter "trash" }}
-  <div class="alert alert-info">
-    <p>Viewing your trashed posts. These can be restored or permanently deleted.</p>
-  </div>
+  <div class="success">{{ .Success }}</div>
   {{ end }}
 
   <div class="filter-controls">
@@ -71,10 +54,7 @@
           <button type="submit" class="button">Restore</button>
         </form>
         <form action="/posts/delete-permanently/{{ .ID }}" method="POST" style="display: inline;">
-          <button type="submit" class="button danger"
-            onclick="return confirm('Are you sure you want to permanently delete this post? This action cannot be undone.')">
-            Delete Permanently
-          </button>
+          <button type="submit" class="button danger">Delete Permanently</button>
         </form>
         {{ else }}
         {{ if and $.IsAuthenticated (eq $.UserID .UserID) }}

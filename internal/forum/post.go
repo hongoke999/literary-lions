@@ -14,101 +14,6 @@ import (
 )
 
 // GET /posts
-/* func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
-	categoryID, _ := strconv.Atoi(r.URL.Query().Get("category"))
-	filter := r.URL.Query().Get("filter")
-
-	var userID int
-	if auth.IsAuthenticated(r) {
-		userID = auth.UserIDFromRequest(r)
-	}
-
-	categories, err := models.GetAllCategories()
-	if err != nil {
-		log.Printf("Failed to fetch categories: %v", err)
-		http.Error(w, "Failed to fetch categories", http.StatusInternalServerError)
-		return
-	}
-
-	posts, err := models.GetPostsWithFilters(userID, categoryID, filter)
-	if err != nil {
-		log.Printf("Failed to fetch posts: %v", err)
-		http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
-		return
-	}
-
-	categoryMap := make(map[int]models.Category)
-	for _, cat := range categories {
-		categoryMap[cat.ID] = cat
-	}
-
-	data := map[string]interface{}{
-		"Title":          "All Posts",
-		"Posts":          posts,
-		"Categories":     categories,
-		"CategoryMap":    categoryMap,
-		"CurrentCategory": categoryID,
-		"CurrentFilter":   filter,
-		"IsAuthenticated": auth.IsAuthenticated(r),
-		"Username":       "",
-	}
-
-	utils.AddUserGreetingToData(data, r)
-	ui.Render(w, "post_list.html", data)
-} */
-
-/* func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
-	categoryID, _ := strconv.Atoi(r.URL.Query().Get("category"))
-	filter := r.URL.Query().Get("filter")
-
-	var userID int
-	var draftCount int
-	if auth.IsAuthenticated(r) {
-		userID = auth.UserIDFromRequest(r)
-		// Get draft count for authenticated users
-		var err error
-		draftCount, err = models.CountUserDrafts(userID)
-		if err != nil {
-			log.Printf("Failed to count drafts: %v", err)
-			// Continue without draft count
-		}
-	}
-
-	categories, err := models.GetAllCategories()
-	if err != nil {
-		log.Printf("Failed to fetch categories: %v", err)
-		http.Error(w, "Failed to fetch categories", http.StatusInternalServerError)
-		return
-	}
-
-	posts, err := models.GetPostsWithFilters(userID, categoryID, filter)
-	if err != nil {
-		log.Printf("Failed to fetch posts: %v", err)
-		http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
-		return
-	}
-
-	categoryMap := make(map[int]models.Category)
-	for _, cat := range categories {
-		categoryMap[cat.ID] = cat
-	}
-
-	data := map[string]interface{}{
-		"Title":          "All Posts",
-		"Posts":          posts,
-		"Categories":     categories,
-		"CategoryMap":    categoryMap,
-		"CurrentCategory": categoryID,
-		"CurrentFilter":   filter,
-		"IsAuthenticated": auth.IsAuthenticated(r),
-		"Username":       "",
-		"DraftCount":     draftCount,
-	}
-
-	utils.AddUserGreetingToData(data, r)
-	ui.Render(w, "post_list.html", data)
-} */
- 
 func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
 	categoryID, _ := strconv.Atoi(r.URL.Query().Get("category"))
 	filter := r.URL.Query().Get("filter")
@@ -117,18 +22,14 @@ func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
 	var draftCount, trashCount int
 	if auth.IsAuthenticated(r) {
 		userID = auth.UserIDFromRequest(r)
-		// Get draft count for authenticated users
 		var err error
 		draftCount, err = models.CountUserDrafts(userID)
 		if err != nil {
 			log.Printf("Failed to count drafts: %v", err)
-			// Continue without draft count
 		}
-		// Get trash count for authenticated users
 		trashCount, err = models.CountUserTrash(userID)
 		if err != nil {
 			log.Printf("Failed to count trash: %v", err)
-			// Continue without trash count
 		}
 	}
 
@@ -159,7 +60,6 @@ func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
 		"CurrentCategory": categoryID,
 		"CurrentFilter":   filter,
 		"IsAuthenticated": auth.IsAuthenticated(r),
-		"Username":       "",
 		"DraftCount":     draftCount,
 		"TrashCount":     trashCount,
 	}
@@ -178,13 +78,15 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method == http.MethodGet {
 		categories, _ := models.GetAllCategories()
+		draftCount, _ := models.CountUserDrafts(userID)
+		trashCount, _ := models.CountUserTrash(userID)
 
 		data := map[string]interface{}{
 			"Categories":     categories,
 			"Title":          "Create New Post",
 			"IsAuthenticated": true,
-			"Username":       "",
-			"IsEdit":         false,
+			"DraftCount":     draftCount,
+			"TrashCount":     trashCount,
 		}
 
 		utils.AddUserGreetingToData(data, r)
@@ -233,12 +135,7 @@ func EditPostHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Extract post ID from URL
 	pathParts := strings.Split(r.URL.Path, "/")
-	if len(pathParts) < 4 {
-		http.Error(w, "Invalid post ID", http.StatusBadRequest)
-		return
-	}
 	postID, err := strconv.Atoi(pathParts[3])
 	if err != nil {
 		http.Error(w, "Invalid post ID", http.StatusBadRequest)
@@ -246,19 +143,19 @@ func EditPostHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Method == http.MethodGet {
-		// Get the post to edit
 		post, err := models.GetPostByID(postID)
 		if err != nil {
 			http.Error(w, "Post not found", http.StatusNotFound)
 			return
 		}
 
-		// Verify the user owns the post
 		if post.UserID != userID {
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
 
+		draftCount, _ := models.CountUserDrafts(userID)
+		trashCount, _ := models.CountUserTrash(userID)
 		categories, _ := models.GetAllCategories()
 
 		data := map[string]interface{}{
@@ -266,7 +163,8 @@ func EditPostHandler(w http.ResponseWriter, r *http.Request) {
 			"Categories":     categories,
 			"Title":          "Edit Post",
 			"IsAuthenticated": true,
-			"Username":       "",
+			"DraftCount":     draftCount,
+			"TrashCount":     trashCount,
 			"IsEdit":         true,
 		}
 
@@ -344,75 +242,71 @@ func DeletePostHandler(w http.ResponseWriter, r *http.Request) {
 
 func PostDetailHandler(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/posts/")
-	if path == "" {
-			http.Error(w, "Missing post ID", http.StatusBadRequest)
-			return
-	}
-
 	postID, err := strconv.Atoi(path)
 	if err != nil || postID <= 0 {
-			http.Error(w, "Invalid post ID", http.StatusBadRequest)
-			return
+		http.Error(w, "Invalid post ID", http.StatusBadRequest)
+		return
 	}
 
 	post, err := models.GetPostByID(postID)
 	if err != nil {
-			if err == sql.ErrNoRows {
-					http.Error(w, "Post not found", http.StatusNotFound)
-			} else {
-					log.Printf("Error fetching post: %v", err)
-					http.Error(w, "Internal server error", http.StatusInternalServerError)
-			}
-			return
+		if err == sql.ErrNoRows {
+			http.Error(w, "Post not found", http.StatusNotFound)
+		} else {
+			log.Printf("Error fetching post: %v", err)
+			http.Error(w, "Internal server error", http.StatusInternalServerError)
+		}
+		return
 	}
 
-	// Fetch actual comments for the post
+	var draftCount, trashCount int
+	if auth.IsAuthenticated(r) {
+		userID := auth.UserIDFromRequest(r)
+		draftCount, _ = models.CountUserDrafts(userID)
+		trashCount, _ = models.CountUserTrash(userID)
+	}
+
 	comments, err := models.GetCommentsByPost(postID)
 	if err != nil {
-			log.Printf("Error fetching comments: %v", err)
-			http.Error(w, "Failed to load comments", http.StatusInternalServerError)
-			return
+		log.Printf("Error fetching comments: %v", err)
+		http.Error(w, "Failed to load comments", http.StatusInternalServerError)
+		return
 	}
 
-	// Convert comments to the format expected by the template
 	var commentData []map[string]interface{}
 	for _, c := range comments {
-			// Get username for each comment
-			user, err := models.GetUserByID(c.UserID)
-			username := "unknown"
-			if err == nil {
-					username = user.Username
-			}
+		user, err := models.GetUserByID(c.UserID)
+		username := "unknown"
+		if err == nil {
+			username = user.Username
+		}
 
-			// Get like/dislike counts for each comment
-			likes, dislikes, err := models.CountLikes("comment", c.ID)
-			if err != nil {
-					log.Printf("Error counting likes for comment %d: %v", c.ID, err)
-					likes, dislikes = 0, 0
-			}
+		likes, dislikes, _ := models.CountLikes("comment", c.ID)
 
-			commentData = append(commentData, map[string]interface{}{
-					"ID":        c.ID,
-					"Username":  username,
-					"Content":   c.Content,
-					"CreatedAt": c.CreatedAt,
-					"Likes":     likes,
-					"Dislikes":  dislikes,
-					"UserID":    c.UserID,
-			})
+		commentData = append(commentData, map[string]interface{}{
+			"ID":        c.ID,
+			"Username":  username,
+			"Content":   c.Content,
+			"CreatedAt": c.CreatedAt,
+			"Likes":     likes,
+			"Dislikes":  dislikes,
+			"UserID":    c.UserID,
+		})
 	}
 
 	data := map[string]interface{}{
-			"Title":          post.Title,
-			"Post":          post,
-			"Comments":      commentData,
-			"IsAuthenticated": auth.IsAuthenticated(r),
+		"Title":          post.Title,
+		"Post":          post,
+		"Comments":      commentData,
+		"IsAuthenticated": auth.IsAuthenticated(r),
+		"DraftCount":     draftCount,
+		"TrashCount":     trashCount,
 	}
 
 	if auth.IsAuthenticated(r) {
-			userID := auth.UserIDFromRequest(r)
-			data["UserID"] = userID
-			data["IsOwner"] = (post.UserID == userID)
+		userID := auth.UserIDFromRequest(r)
+		data["UserID"] = userID
+		data["IsOwner"] = (post.UserID == userID)
 	}
 
 	utils.AddUserGreetingToData(data, r)
