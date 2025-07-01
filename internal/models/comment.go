@@ -40,3 +40,15 @@ func GetCommentsByPost(postID int) ([]Comment, error) {
     }
     return comments, nil
 }
+
+func GetCommentByID(commentID int) (*Comment, error) {
+    var c Comment
+    err := db.DB.QueryRow(`
+        SELECT id, post_id, user_id, content, created_at
+        FROM comments WHERE id = ?`, commentID).Scan(
+            &c.ID, &c.PostID, &c.UserID, &c.Content, &c.CreatedAt)
+    if err != nil {
+        return nil, err
+    }
+    return &c, nil
+}

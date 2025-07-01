@@ -23,6 +23,23 @@ func SetLike(userID int, targetType string, targetID int, isLike bool) error {
     return err
 }
 
+func GetUserLikeStatus(targetType string, targetID, userID int) (bool, error) {
+    var isLike sql.NullBool
+    err := db.DB.QueryRow(`
+        SELECT is_like FROM likes
+        WHERE user_id = ? AND target_type = ? AND target_id = ?`,
+        userID, targetType, targetID).Scan(&isLike)
+    
+    if err == sql.ErrNoRows {
+        return false, nil
+    }
+    if err != nil {
+        return false, err
+    }
+    
+    return isLike.Bool, nil
+}
+
 func CountLikes(targetType string, targetID int) (int, int, error) {
     var likes, dislikes sql.NullInt64 
     err := db.DB.QueryRow(`

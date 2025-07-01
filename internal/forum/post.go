@@ -244,69 +244,84 @@ func PostDetailHandler(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/posts/")
 	postID, err := strconv.Atoi(path)
 	if err != nil || postID <= 0 {
-		http.Error(w, "Invalid post ID", http.StatusBadRequest)
-		return
+			http.Error(w, "Invalid post ID", http.StatusBadRequest)
+			return
 	}
 
 	post, err := models.GetPostByID(postID)
 	if err != nil {
-		if err == sql.ErrNoRows {
-			http.Error(w, "Post not found", http.StatusNotFound)
-		} else {
-			log.Printf("Error fetching post: %v", err)
-			http.Error(w, "Internal server error", http.StatusInternalServerError)
-		}
-		return
+			if err == sql.ErrNoRows {
+					http.Error(w, "Post not found", http.StatusNotFound)
+			} else {
+					log.Printf("Error fetching post: %v", err)
+					http.Error(w, "Internal server error", http.StatusInternalServerError)
+			}
+			return
 	}
 
 	var draftCount, trashCount int
 	if auth.IsAuthenticated(r) {
-		userID := auth.UserIDFromRequest(r)
-		draftCount, _ = models.CountUserDrafts(userID)
-		trashCount, _ = models.CountUserTrash(userID)
+			userID := auth.UserIDFromRequest(r)
+			draftCount, _ = models.CountUserDrafts(userID)
+			trashCount, _ = models.CountUserTrash(userID)
 	}
 
 	comments, err := models.GetCommentsByPost(postID)
 	if err != nil {
-		log.Printf("Error fetching comments: %v", err)
-		http.Error(w, "Failed to load comments", http.StatusInternalServerError)
-		return
+			log.Printf("Error fetching comments: %v", err)
+			http.Error(w, "Failed to load comments", http.StatusInternalServerError)
+			return
 	}
 
 	var commentData []map[string]interface{}
 	for _, c := range comments {
-		user, err := models.GetUserByID(c.UserID)
-		username := "unknown"
-		if err == nil {
-			username = user.Username
-		}
+			user, err := models.GetUserByID(c.UserID)
+			username := "unknown"
+			if err == nil {
+					username = user.Username
+			}
 
-		likes, dislikes, _ := models.CountLikes("comment", c.ID)
+			likes, dislikes, _ := models.CountLikes("comment", c.ID)
 
-		commentData = append(commentData, map[string]interface{}{
-			"ID":        c.ID,
-			"Username":  username,
-			"Content":   c.Content,
-			"CreatedAt": c.CreatedAt,
-			"Likes":     likes,
-			"Dislikes":  dislikes,
-			"UserID":    c.UserID,
-		})
+			commentData = append(commentData, map[string]interface{}{
+					"ID":        c.ID,
+					"Username":  username,
+					"Content":   c.Content,
+					"CreatedAt": c.CreatedAt,
+					"Likes":     likes,
+					"Dislikes":  dislikes,
+					"UserID":    c.UserID,
+			})
+	}
+
+	// Get user's like status for the post
+	var userLikeStatus int // 0 = no vote, 1 = like, -1 = dislike
+	if auth.IsAuthenticated(r) {
+			userID := auth.UserIDFromRequest(r)
+			likeStatus, err := models.GetUserLikeStatus("post", postID, userID)
+			if err == nil {
+					if likeStatus {
+							userLikeStatus = 1
+					} else {
+							userLikeStatus = -1
+					}
+			}
 	}
 
 	data := map[string]interface{}{
-		"Title":          post.Title,
-		"Post":          post,
-		"Comments":      commentData,
-		"IsAuthenticated": auth.IsAuthenticated(r),
-		"DraftCount":     draftCount,
-		"TrashCount":     trashCount,
+			"Title":          post.Title,
+			"Post":          post,
+			"Comments":      commentData,
+			"IsAuthenticated": auth.IsAuthenticated(r),
+			"DraftCount":     draftCount,
+			"TrashCount":     trashCount,
+			"UserLikeStatus": userLikeStatus, // Add user's like status
 	}
 
 	if auth.IsAuthenticated(r) {
-		userID := auth.UserIDFromRequest(r)
-		data["UserID"] = userID
-		data["IsOwner"] = (post.UserID == userID)
+			userID := auth.UserIDFromRequest(r)
+			data["UserID"] = userID
+			data["IsOwner"] = (post.UserID == userID)
 	}
 
 	utils.AddUserGreetingToData(data, r)
