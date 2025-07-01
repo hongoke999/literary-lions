@@ -235,3 +235,28 @@ aside {
   display: flex;
   justify-content: flex-end;
 }
+
+/* trash styling */
+.trash-badge {
+  background-color: #ff6b6b;
+  color: white;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 0.8em;
+}
+
+.post.deleted {
+  opacity: 0.8;
+  border-left: 4px solid #ff6b6b;
+  padding-left: 10px;
+}
+
+.post.deleted .post-content {
+  color: #666;
+}
+
+.no-posts {
+  padding: 20px;
+  text-align: center;
+  color: #666;
+}

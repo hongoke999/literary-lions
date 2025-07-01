@@ -418,3 +418,87 @@ func PostDetailHandler(w http.ResponseWriter, r *http.Request) {
 	utils.AddUserGreetingToData(data, r)
 	ui.Render(w, "post_detail.html", data)
 }
+
+func RestorePostHandler(w http.ResponseWriter, r *http.Request) {
+	userID := middleware.GetUserIDFromContext(r)
+	if userID == 0 {
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			return
+	}
+
+	// Extract post ID from URL
+	pathParts := strings.Split(r.URL.Path, "/")
+	if len(pathParts) < 4 {
+			http.Error(w, "Invalid post ID", http.StatusBadRequest)
+			return
+	}
+	postID, err := strconv.Atoi(pathParts[3])
+	if err != nil {
+			http.Error(w, "Invalid post ID", http.StatusBadRequest)
+			return
+	}
+
+	err = models.RestorePost(postID, userID)
+	if err != nil {
+			ui.Render(w, "post_list.html", map[string]interface{}{
+					"Error":          "Failed to restore post",
+					"IsAuthenticated": true,
+			})
+			return
+	}
+
+	// Get updated data for rendering
+	categories, err := models.GetAllCategories()
+	if err != nil {
+			log.Printf("Failed to fetch categories: %v", err)
+			http.Error(w, "Failed to fetch categories", http.StatusInternalServerError)
+			return
+	}
+
+	// Get trash count
+	trashCount, err := models.CountUserTrash(userID)
+	if err != nil {
+			log.Printf("Failed to count trash: %v", err)
+			// Continue with trashCount = 0
+	}
+
+	// Get posts with trash filter
+	posts, err := models.GetPostsWithFilters(userID, 0, "trash")
+	if err != nil {
+			log.Printf("Failed to fetch posts: %v", err)
+			http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
+			return
+	}
+
+	categoryMap := make(map[int]models.Category)
+	for _, cat := range categories {
+			categoryMap[cat.ID] = cat
+	}
+
+	user, err := models.GetUserByID(userID)
+	username := ""
+	if err == nil {
+			username = user.Username
+	}
+
+	data := map[string]interface{}{
+			"Title":          "Trash",
+			"Posts":          posts,
+			"Categories":     categories,
+			"CategoryMap":    categoryMap,
+			"CurrentCategory": 0,
+			"CurrentFilter":  "trash",
+			"IsAuthenticated": true,
+			"Username":       username,
+			"TrashCount":     trashCount,
+			"Success":        "Post restored successfully!",
+	}
+
+	// Get draft count if needed
+	draftCount, err := models.CountUserDrafts(userID)
+	if err == nil {
+			data["DraftCount"] = draftCount
+	}
+
+	ui.Render(w, "post_list.html", data)
+}

@@ -1,52 +1,91 @@
 {{ define "content" }}
-{{ if .Error }}<div class="error">{{ .Error }}</div>{{ end }}
-{{ if .Success }}<div class="success">{{ .Success }}</div>{{ end }}
+<div class="container">
+  <h1>{{ .Title }}</h1>
 
-<h2>All Posts</h2>
+  {{ if eq .CurrentFilter "trash" }}
+  <div class="alert alert-info">
+    <p>Viewing your trashed posts. These can be restored or permanently deleted.</p>
+  </div>
+  {{ end }}
 
-<!-- Filter section -->
-<div class="filters">
-  <form method="GET" action="/posts">
-    <div>
-      <label for="category">Filter by category:</label>
-      <select name="category" id="category">
-        <option value="">All Categories</option>
+  <div class="filter-controls">
+    <form method="GET" action="/posts" class="filter-form">
+      <select name="category" onchange="this.form.submit()">
+        <option value="0">All Categories</option>
         {{ range .Categories }}
         <option value="{{ .ID }}" {{ if eq .ID $.CurrentCategory }}selected{{ end }}>{{ .Name }}</option>
         {{ end }}
       </select>
-    </div>
-
-    {{ if .IsAuthenticated }}
-    <div>
-      <label for="filter">Additional filters:</label>
-      <select name="filter" id="filter">
-        <option value="">None</option>
-        <option value="liked" {{ if eq "liked" $.CurrentFilter }}selected{{ end }}>Posts I've liked</option>
-        <option value="mine" {{ if eq "mine" $.CurrentFilter }}selected{{ end }}>My posts</option>
+      <select name="filter" onchange="this.form.submit()">
+        <option value="">All Posts</option>
+        {{ if .IsAuthenticated }}
+        <option value="mine" {{ if eq .CurrentFilter "mine" }}selected{{ end }}>My Posts</option>
+        <option value="drafts" {{ if eq .CurrentFilter "drafts" }}selected{{ end }}>My Drafts</option>
+        <option value="liked" {{ if eq .CurrentFilter "liked" }}selected{{ end }}>Liked Posts</option>
+        <option value="trash" {{ if eq .CurrentFilter "trash" }}selected{{ end }}>Trash</option>
+        {{ end }}
       </select>
-    </div>
-    {{ end }}
-    <div>
-      <button type="submit">Apply Filters</button>
-    </div>
-  </form>
-</div>
+    </form>
+  </div>
 
-<ul class="post-list">
-  {{ range .Posts }}
-  <li>
-    <h3><a href="/posts/{{ .ID }}">{{ .Title }}</a></h3>
-    {{ if .CategoryID }}
-    {{ $category := index $.CategoryMap .CategoryID }}
-    {{ if $category }}<span class="category">{{ $category.Name }}</span>{{ end }}
+  {{ if .Success }}<div class="success">{{ .Success }}</div>{{ end }}
+  {{ if .Error }}<div class="error">{{ .Error }}</div>{{ end }}
+
+  {{ if .Posts }}
+  <div class="post-list">
+    {{ range .Posts }}
+    <article class="post {{ if eq .Status " draft" }}draft{{ end }} {{ if eq .Status "deleted" }}deleted{{ end }}">
+      <h2><a href="/posts/{{ .ID }}">{{ .Title }}</a></h2>
+
+      <div class="post-meta">
+        <span>Posted by {{ .Username }}</span>
+        <span>on {{ .CreatedAt.Format "Jan 2, 2006" }}</span>
+        {{ if .UpdatedAt }}
+        <span>(updated {{ .UpdatedAt.Format "Jan 2, 2006" }})</span>
+        {{ end }}
+        {{ if eq .Status "draft" }}
+        <span class="draft-badge">Draft</span>
+        {{ end }}
+        {{ if eq .Status "deleted" }}
+        <span class="trash-badge">Trashed</span>
+        {{ end }}
+      </div>
+
+      <div class="post-content">
+        {{ .Content }}
+      </div>
+
+      <div class="post-actions">
+        {{ if eq .Status "deleted" }}
+        <form action="/posts/restore/{{ .ID }}" method="POST" style="display: inline;">
+          <button type="submit" class="button">Restore</button>
+        </form>
+        <form action="/posts/delete/{{ .ID }}" method="POST" style="display: inline;">
+          <button type="submit" class="button danger">Delete Permanently</button>
+        </form>
+        {{ else }}
+        {{ if and $.IsAuthenticated (eq $.UserID .UserID) }}
+        <a href="/posts/edit/{{ .ID }}" class="button">Edit</a>
+        <form action="/posts/delete/{{ .ID }}" method="POST" style="display: inline;">
+          <button type="submit" class="button danger">Trash</button>
+        </form>
+        {{ end }}
+        <span class="likes-dislikes">
+          👍 {{ .LikeCount }} | 👎 {{ .DislikeCount }}
+        </span>
+        {{ end }}
+      </div>
+    </article>
     {{ end }}
-    <p>{{ .Content }}</p>
-    <p><small>Posted by {{ .Username }} on {{ .CreatedAt.Format "Jan 2, 2006" }}</small></p>
-    {{ if .LikeCount }}<small>{{ .LikeCount }} likes</small>{{ end }}
-  </li>
+  </div>
   {{ else }}
-  <li>No posts found matching your criteria.</li>
+  <div class="no-posts">
+    {{ if eq .CurrentFilter "trash" }}
+    <p>Your trash is empty.</p>
+    {{ else }}
+    <p>No posts found.</p>
+    {{ end }}
+  </div>
   {{ end }}
-</ul>
+</div>
 {{ end }}

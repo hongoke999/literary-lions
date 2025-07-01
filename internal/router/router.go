@@ -24,6 +24,7 @@ func RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("/posts/create", middleware.AuthMiddleware(http.HandlerFunc(forum.CreatePostHandler)))
 	mux.Handle("/posts/edit/", middleware.AuthMiddleware(http.HandlerFunc(forum.EditPostHandler)))
 	mux.Handle("/posts/delete/", middleware.AuthMiddleware(http.HandlerFunc(forum.DeletePostHandler)))
+	mux.Handle("/posts/restore/", middleware.AuthMiddleware(http.HandlerFunc(forum.RestorePostHandler)))
 	mux.Handle("/posts/comment", middleware.AuthMiddleware(http.HandlerFunc(forum.AddCommentHandler)))
 	
 	// Updated like/dislike routes to avoid conflicts

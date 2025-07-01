@@ -250,3 +250,12 @@ func CountUserTrash(userID int) (int, error) {
     }
     return count, nil
 }
+
+func RestorePost(postID, userID int) error {
+    _, err := db.DB.Exec(`
+        UPDATE posts 
+        SET status = 'published', updated_at = CURRENT_TIMESTAMP
+        WHERE id = ? AND user_id = ?`, 
+        postID, userID)
+    return err
+}
