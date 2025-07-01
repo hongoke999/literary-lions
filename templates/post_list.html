@@ -1,5 +1,18 @@
 {{ define "content" }}
 <div class="container">
+  {{ if .Success }}
+  <div class="success-message">
+    {{ .Success }}
+    <a href="/posts">View all posts</a> or <a href="/posts?filter=trash">stay in trash</a>
+  </div>
+  {{ end }}
+
+  {{ if .Error }}
+  <div class="error-message">
+    {{ .Error }}
+  </div>
+  {{ end }}
+
   <h1>{{ .Title }}</h1>
 
   {{ if eq .CurrentFilter "trash" }}
@@ -27,9 +40,6 @@
       </select>
     </form>
   </div>
-
-  {{ if .Success }}<div class="success">{{ .Success }}</div>{{ end }}
-  {{ if .Error }}<div class="error">{{ .Error }}</div>{{ end }}
 
   {{ if .Posts }}
   <div class="post-list">
@@ -60,8 +70,11 @@
         <form action="/posts/restore/{{ .ID }}" method="POST" style="display: inline;">
           <button type="submit" class="button">Restore</button>
         </form>
-        <form action="/posts/delete/{{ .ID }}" method="POST" style="display: inline;">
-          <button type="submit" class="button danger">Delete Permanently</button>
+        <form action="/posts/delete-permanently/{{ .ID }}" method="POST" style="display: inline;">
+          <button type="submit" class="button danger"
+            onclick="return confirm('Are you sure you want to permanently delete this post? This action cannot be undone.')">
+            Delete Permanently
+          </button>
         </form>
         {{ else }}
         {{ if and $.IsAuthenticated (eq $.UserID .UserID) }}
@@ -82,6 +95,8 @@
   <div class="no-posts">
     {{ if eq .CurrentFilter "trash" }}
     <p>Your trash is empty.</p>
+    {{ else if eq .CurrentFilter "drafts" }}
+    <p>You have no drafts.</p>
     {{ else }}
     <p>No posts found.</p>
     {{ end }}

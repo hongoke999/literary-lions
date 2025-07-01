@@ -259,3 +259,46 @@ func RestorePost(postID, userID int) error {
         postID, userID)
     return err
 }
+
+func DeletePermanently(postID, userID int) error {
+    // Start a transaction
+    tx, err := db.DB.Begin()
+    if err != nil {
+        return fmt.Errorf("failed to begin transaction: %w", err)
+    }
+    defer tx.Rollback()
+
+    // First delete all likes associated with the post
+    _, err = tx.Exec(`
+        DELETE FROM likes 
+        WHERE target_type = 'post' AND target_id = ?`, 
+        postID)
+    if err != nil {
+        return fmt.Errorf("failed to delete post likes: %w", err)
+    }
+
+    // Then delete all comments associated with the post
+    _, err = tx.Exec(`
+        DELETE FROM comments 
+        WHERE post_id = ?`, 
+        postID)
+    if err != nil {
+        return fmt.Errorf("failed to delete post comments: %w", err)
+    }
+
+    // Finally delete the post itself
+    _, err = tx.Exec(`
+        DELETE FROM posts 
+        WHERE id = ? AND user_id = ?`, 
+        postID, userID)
+    if err != nil {
+        return fmt.Errorf("failed to delete post: %w", err)
+    }
+
+    // Commit the transaction
+    if err := tx.Commit(); err != nil {
+        return fmt.Errorf("failed to commit transaction: %w", err)
+    }
+
+    return nil
+}
