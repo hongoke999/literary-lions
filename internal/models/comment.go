@@ -52,3 +52,21 @@ func GetCommentByID(commentID int) (*Comment, error) {
     }
     return &c, nil
 }
+
+func DeleteComment(commentID, userID int) error {
+    // First delete all likes associated with the comment
+    _, err := db.DB.Exec(`
+        DELETE FROM likes 
+        WHERE target_type = 'comment' AND target_id = ?`, 
+        commentID)
+    if err != nil {
+        return err
+    }
+
+    // Then delete the comment itself
+    _, err = db.DB.Exec(`
+        DELETE FROM comments 
+        WHERE id = ? AND user_id = ?`, 
+        commentID, userID)
+    return err
+}
