@@ -37,6 +37,7 @@ func RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("/comments/delete/", middleware.AuthMiddleware(http.HandlerFunc(forum.DeleteCommentHandler)))
 	
 	mux.Handle("/profile", middleware.AuthMiddleware(http.HandlerFunc(forum.ProfileHandler)))
+	mux.Handle("/profile/update", middleware.AuthMiddleware(http.HandlerFunc(forum.UpdateProfileHandler)))
 
 	// --- Static Files ---
 	fs := http.FileServer(http.Dir("./static"))

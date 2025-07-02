@@ -1,21 +1,55 @@
 {{ define "content" }}
+{{ if .Error }}
+<div class="alert alert-danger">
+  <strong>Error:</strong> {{ .Error }}
+  {{ if .DebugInfo }}
+  <div class="debug-info">{{ .DebugInfo }}</div>
+  {{ end }}
+</div>
+{{ end }}
+
+{{ if .Success }}
+<div class="alert alert-success">{{ .Success }}</div>
+{{ end }}
+
 <div class="profile-container">
   <div class="profile-header">
     <div class="avatar-section">
-      <div class="avatar-placeholder">
-        {{ if .User.AvatarURL }}
-        <img src="{{ .User.AvatarURL }}" alt="{{ .User.Username }}'s avatar">
-        {{ else }}
-        <span class="avatar-initials">{{ substr .User.Username 0 1 | upper }}</span>
-        {{ end }}
-      </div>
+      {{ if .User.AvatarURL }}
+      <img src="{{ .User.AvatarURL }}" alt="{{ .User.Username }}'s avatar" class="profile-avatar">
+      {{ else }}
+      <div class="avatar-placeholder">{{ substr .User.Username 0 1 | upper }}</div>
+      {{ end }}
     </div>
 
     <div class="profile-info">
       <h1>{{ .User.Username }}</h1>
       <p class="join-date">Member since {{ .User.CreatedAt.Format "Jan 2, 2006" }}</p>
+
+      {{ if .User.Bio }}
+      <div class="profile-bio">
+        <p>{{ .User.Bio }}</p>
+      </div>
+      {{ end }}
     </div>
   </div>
+
+  {{ if .IsAuthenticated }}
+  <div class="profile-edit">
+    <h3>Edit Profile</h3>
+    <form method="POST" action="/profile/update">
+      <div class="form-group">
+        <label for="bio">Bio</label>
+        <textarea id="bio" name="bio" rows="3">{{ .User.Bio }}</textarea>
+      </div>
+      <div class="form-group">
+        <label for="avatar_url">Avatar URL</label>
+        <input type="text" id="avatar_url" name="avatar_url" value="{{ .User.AvatarURL }}">
+      </div>
+      <button type="submit" class="button">Save Changes</button>
+    </form>
+  </div>
+  {{ end }}
 
   <div class="profile-stats">
     <div class="stat-grid">
@@ -202,6 +236,56 @@
 
   a:hover {
     text-decoration: underline;
+  }
+
+  /* Profile bio and avatar */
+  .profile-avatar {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .profile-bio {
+    margin-top: 15px;
+    font-style: italic;
+    color: #555;
+  }
+
+  .profile-edit {
+    margin: 30px 0;
+    padding: 20px;
+    background: #f5f5f5;
+    border-radius: 5px;
+  }
+
+  .form-group {
+    margin-bottom: 15px;
+  }
+
+  .form-group label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+  }
+
+  .form-group textarea {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+  }
+
+  .form-group textarea,
+  .form-group input[type="text"] {
+    box-sizing: border-box;
+  }
+
+  .form-group input[type="text"] {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
   }
 </style>
 {{ end }}
