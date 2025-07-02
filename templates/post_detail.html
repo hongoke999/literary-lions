@@ -86,6 +86,7 @@
           </form>
           {{ end }}
           {{ if and $.IsAuthenticated (eq $.UserID .UserID) }}
+          <a href="/comments/edit/{{ .ID }}" class="button small" id="link-button">Edit</a>
           <form action="/comments/delete/{{ .ID }}" method="POST">
             <button type="submit" class="button small danger">Delete</button>
           </form>
