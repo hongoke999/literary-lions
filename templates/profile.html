@@ -1,62 +1,207 @@
 {{ define "content" }}
 <div class="profile-container">
-  <h2>User Profile</h2>
-
   <div class="profile-header">
-    <div class="avatar-placeholder"></div>
-    <h1>{{ .User.Username }}</h1>
-    <p>Member since {{ .User.CreatedAt.Format "Jan 2, 2006" }}</p>
+    <div class="avatar-section">
+      <div class="avatar-placeholder">
+        {{ if .User.AvatarURL }}
+        <img src="{{ .User.AvatarURL }}" alt="{{ .User.Username }}'s avatar">
+        {{ else }}
+        <span class="avatar-initials">{{ substr .User.Username 0 1 | upper }}</span>
+        {{ end }}
+      </div>
+    </div>
+
+    <div class="profile-info">
+      <h1>{{ .User.Username }}</h1>
+      <p class="join-date">Member since {{ .User.CreatedAt.Format "Jan 2, 2006" }}</p>
+    </div>
   </div>
 
   <div class="profile-stats">
-    <div class="stat-item">
-      <span class="stat-number">{{ .Stats.PostCount }}</span>
-      <span class="stat-label">Posts</span>
-    </div>
-    <div class="stat-item">
-      <span class="stat-number">{{ .Stats.CommentCount }}</span>
-      <span class="stat-label">Comments</span>
-    </div>
-    <div class="stat-item">
-      <span class="stat-number">{{ .Stats.LikesReceived }}</span>
-      <span class="stat-label">Likes Received</span>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-number">{{ .Stats.PostCount }}</div>
+        <div class="stat-label">Posts</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">{{ .Stats.CommentCount }}</div>
+        <div class="stat-label">Comments</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">{{ .Stats.LikesReceived }}</div>
+        <div class="stat-label">Likes Received</div>
+      </div>
     </div>
   </div>
 
-  <div class="profile-sections">
-    <div class="profile-section">
-      <h3>Recent Posts</h3>
+  <div class="profile-content">
+    <section class="profile-posts">
+      <h2>Recent Posts</h2>
       {{ if .RecentPosts }}
       <ul class="post-list">
         {{ range .RecentPosts }}
-        <li>
-          <h4><a href="/posts/{{ .ID }}">{{ .Title }}</a></h4>
-          <p>{{ .Content }}</p>
-          <small>{{ .CreatedAt.Format "Jan 2, 2006" }} · {{ .LikeCount }} likes</small>
+        <li class="post-item">
+          <h3><a href="/posts/{{ .ID }}">{{ .Title }}</a></h3>
+          <p class="post-excerpt">{{ truncate .Content 100 }}</p>
+          <div class="post-meta">
+            <span>{{ .CreatedAt.Format "Jan 2, 2006" }}</span>
+            <span>{{ .LikeCount }} likes</span>
+            {{ if eq .Status "draft" }}<span class="draft-badge">Draft</span>{{ end }}
+          </div>
         </li>
         {{ end }}
       </ul>
       {{ else }}
-      <p>No posts yet.</p>
+      <p class="no-content">No posts yet.</p>
       {{ end }}
-    </div>
+    </section>
 
-    <div class="profile-section">
-      <h3>Recent Comments</h3>
+    <section class="profile-comments">
+      <h2>Recent Comments</h2>
       {{ if .RecentComments }}
       <ul class="comment-list">
         {{ range .RecentComments }}
-        <li>
-          <p>{{ .Content }}</p>
-          <small>On <a href="/posts/{{ .PostID }}">post #{{ .PostID }}</a> · {{ .CreatedAt.Format "Jan 2, 2006"
-            }}</small>
+        <li class="comment-item">
+          <p class="comment-content">{{ truncate .Content 100 }}</p>
+          <div class="comment-meta">
+            <span>On <a href="/posts/{{ .PostID }}">post #{{ .PostID }}</a></span>
+            <span>{{ .CreatedAt.Format "Jan 2, 2006" }}</span>
+          </div>
         </li>
         {{ end }}
       </ul>
       {{ else }}
-      <p>No comments yet.</p>
+      <p class="no-content">No comments yet.</p>
       {{ end }}
-    </div>
+    </section>
   </div>
 </div>
+
+<style>
+  /* Header Section */
+  .avatar-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    color: #666;
+    flex-shrink: 0;
+  }
+
+  .profile-info h1 {
+    margin: 0;
+    font-size: 24px;
+  }
+
+  .join-date {
+    color: #666;
+    margin: 5px 0;
+    font-size: 14px;
+  }
+
+  .profile-bio {
+    margin-top: 10px;
+    color: #333;
+  }
+
+  /* Stats Section */
+  .stat-grid {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 30px;
+    text-align: center;
+    border-top: 1px solid #eee;
+    border-bottom: 1px solid #eee;
+  }
+
+  .stat-card {
+    padding: 10px;
+  }
+
+  .stat-number {
+    font-size: 24px;
+    font-weight: bold;
+  }
+
+  .stat-label {
+    font-size: 14px;
+    color: #666;
+  }
+
+  /* Content Sections */
+  .profile-content {
+    display: grid;
+    gap: 30px;
+  }
+
+  section {
+    background: #f9f9f9;
+    padding: 20px;
+    border-radius: 5px;
+  }
+
+  h2 {
+    margin-top: 0;
+    font-size: 20px;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 10px;
+  }
+
+  /* Lists */
+  .post-list,
+  .comment-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .post-item,
+  .comment-item {
+    padding: 15px 0;
+    border-bottom: 1px solid #eee;
+  }
+
+  .post-item:last-child,
+  .comment-item:last-child {
+    border-bottom: none;
+  }
+
+  .post-excerpt,
+  .comment-content {
+    margin: 5px 0;
+    color: #333;
+  }
+
+  /* Meta Info */
+  .post-meta,
+  .comment-meta {
+    display: flex;
+    gap: 10px;
+    font-size: 13px;
+    color: #666;
+  }
+
+  .draft-badge {
+    background: #ffeb3b;
+    color: #333;
+    padding: 2px 5px;
+    border-radius: 3px;
+    font-size: 12px;
+  }
+
+  .no-content {
+    color: #666;
+    font-style: italic;
+  }
+
+  /* Links */
+  a {
+    color: #0066cc;
+    text-decoration: none;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+</style>
 {{ end }}

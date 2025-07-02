@@ -6,7 +6,6 @@ import (
 	"literary-lions/internal/models"
 	"literary-lions/internal/ui"
 	"net/http"
-	"time"
 )
 
 func ProfileHandler(w http.ResponseWriter, r *http.Request) {
@@ -17,53 +16,54 @@ func ProfileHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Get user data (placeholder implementation)
-	user := models.User{
-		ID:        userID,
-		Username:  "booklover42",
-		Email:     "user@example.com",
-		CreatedAt: time.Now().Add(-time.Hour * 24 * 30), // 30 days ago
+	// Get user data
+	user, err := models.GetUserByID(userID)
+	if err != nil {
+		http.Error(w, "Failed to fetch user data", http.StatusInternalServerError)
+		return
 	}
 
-	// Get user stats (placeholder data)
+	// Get user stats
+	postCount, err := models.CountUserPosts(userID)
+	if err != nil {
+		http.Error(w, "Failed to fetch post count", http.StatusInternalServerError)
+		return
+	}
+
+	commentCount, err := models.CountUserComments(userID)
+	if err != nil {
+		http.Error(w, "Failed to fetch comment count", http.StatusInternalServerError)
+		return
+	}
+
+	likesReceived, err := models.CountUserReceivedLikes(userID)
+	if err != nil {
+		http.Error(w, "Failed to fetch likes count", http.StatusInternalServerError)
+		return
+	}
+
+	// Get recent posts
+	recentPosts, err := models.GetRecentUserPosts(userID, 5)
+	if err != nil {
+		http.Error(w, "Failed to fetch recent posts", http.StatusInternalServerError)
+		return
+	}
+
+	// Get recent comments
+	recentComments, err := models.GetRecentUserComments(userID, 5)
+	if err != nil {
+		http.Error(w, "Failed to fetch recent comments", http.StatusInternalServerError)
+		return
+	}
+
+	// Get draft and trash counts
+	draftCount, _ := models.CountUserDrafts(userID)
+	trashCount, _ := models.CountUserTrash(userID)
+
 	stats := map[string]interface{}{
-		"PostCount":      12,
-		"CommentCount":   42,
-		"LikesReceived":  87,
-	}
-
-	// Get recent posts (placeholder data)
-	recentPosts := []models.Post{
-		{
-			ID:        1,
-			Title:     "The Joy of Reading",
-			Content:   "I've recently rediscovered my love for classic literature...",
-			CreatedAt: time.Now().Add(-time.Hour * 2),
-			LikeCount: 15,
-		},
-		{
-			ID:        2,
-			Title:     "Favorite Bookstores",
-			Content:   "Here are my top 5 independent bookstores in the city...",
-			CreatedAt: time.Now().Add(-time.Hour * 24),
-			LikeCount: 8,
-		},
-	}
-
-	// Get recent comments (placeholder data)
-	recentComments := []models.Comment{
-		{
-			ID:        1,
-			Content:   "Great point! I completely agree with your analysis.",
-			PostID:    5,
-			CreatedAt: time.Now().Add(-time.Hour),
-		},
-		{
-			ID:        2,
-			Content:   "Have you read the author's other works? They're also excellent.",
-			PostID:    8,
-			CreatedAt: time.Now().Add(-time.Hour * 3),
-		},
+		"PostCount":      postCount,
+		"CommentCount":   commentCount,
+		"LikesReceived":  likesReceived,
 	}
 
 	data := map[string]interface{}{
@@ -73,6 +73,8 @@ func ProfileHandler(w http.ResponseWriter, r *http.Request) {
 		"RecentPosts":    recentPosts,
 		"RecentComments": recentComments,
 		"IsAuthenticated": auth.IsAuthenticated(r),
+		"DraftCount":     draftCount,
+		"TrashCount":     trashCount,
 	}
 
 	ui.Render(w, "profile.html", data)
