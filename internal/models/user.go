@@ -77,11 +77,11 @@ func GetUserByID(id int) (*User, error) {
 func CountUserPosts(userID int) (int, error) {
 	var count int
 	err := db.DB.QueryRow(`
-		SELECT COUNT(*) FROM posts 
-		WHERE user_id = ? AND status != 'deleted'`, 
-		userID).Scan(&count)
+			SELECT COUNT(*) FROM posts 
+			WHERE user_id = ? AND status = 'published'`, 
+			userID).Scan(&count)
 	if err != nil {
-		return 0, fmt.Errorf("failed to count user posts: %w", err)
+			return 0, fmt.Errorf("failed to count user posts: %w", err)
 	}
 	return count, nil
 }
@@ -89,11 +89,12 @@ func CountUserPosts(userID int) (int, error) {
 func CountUserComments(userID int) (int, error) {
 	var count int
 	err := db.DB.QueryRow(`
-		SELECT COUNT(*) FROM comments 
-		WHERE user_id = ?`, 
-		userID).Scan(&count)
+			SELECT COUNT(*) FROM comments c
+			JOIN posts p ON c.post_id = p.id
+			WHERE c.user_id = ? AND p.status = 'published'`, 
+			userID).Scan(&count)
 	if err != nil {
-		return 0, fmt.Errorf("failed to count user comments: %w", err)
+			return 0, fmt.Errorf("failed to count user comments: %w", err)
 	}
 	return count, nil
 }
@@ -101,12 +102,12 @@ func CountUserComments(userID int) (int, error) {
 func CountUserReceivedLikes(userID int) (int, error) {
 	var count int
 	err := db.DB.QueryRow(`
-		SELECT COUNT(*) FROM likes l
-		JOIN posts p ON l.target_id = p.id AND l.target_type = 'post'
-		WHERE p.user_id = ? AND l.is_like = 1`, 
-		userID).Scan(&count)
+			SELECT COUNT(*) FROM likes l
+			JOIN posts p ON l.target_id = p.id AND l.target_type = 'post'
+			WHERE p.user_id = ? AND p.status = 'published' AND l.is_like = 1`, 
+			userID).Scan(&count)
 	if err != nil {
-		return 0, fmt.Errorf("failed to count received likes: %w", err)
+			return 0, fmt.Errorf("failed to count received likes: %w", err)
 	}
 	return count, nil
 }
@@ -120,7 +121,7 @@ func GetRecentUserPosts(userID, limit int) ([]Post, error) {
 					(SELECT COUNT(*) FROM likes WHERE target_type = 'post' AND target_id = p.id AND is_like = 0) as dislike_count
 			FROM posts p
 			JOIN users u ON p.user_id = u.id
-			WHERE p.user_id = ? AND p.status != 'deleted'
+			WHERE p.user_id = ? AND p.status = 'published'
 			ORDER BY p.created_at DESC
 			LIMIT ?`, userID, limit)
 	if err != nil {
@@ -159,7 +160,8 @@ func GetRecentUserComments(userID, limit int) ([]Comment, error) {
 	rows, err := db.DB.Query(`
 			SELECT c.id, c.post_id, c.user_id, c.content, c.created_at
 			FROM comments c
-			WHERE c.user_id = ?
+			JOIN posts p ON c.post_id = p.id
+			WHERE c.user_id = ? AND p.status = 'published'
 			ORDER BY c.created_at DESC
 			LIMIT ?`, userID, limit)
 	if err != nil {
