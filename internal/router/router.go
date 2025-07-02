@@ -33,6 +33,7 @@ func RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("/posts/dislike/", middleware.AuthMiddleware(http.HandlerFunc(forum.DislikePostHandler)))
 	mux.Handle("/comments/like/", middleware.AuthMiddleware(http.HandlerFunc(forum.LikeCommentHandler)))
 	mux.Handle("/comments/dislike/", middleware.AuthMiddleware(http.HandlerFunc(forum.DislikeCommentHandler)))
+	mux.Handle("/comments/edit/", middleware.AuthMiddleware(http.HandlerFunc(forum.EditCommentHandler)))
 	mux.Handle("/comments/delete/", middleware.AuthMiddleware(http.HandlerFunc(forum.DeleteCommentHandler)))
 	
 	mux.Handle("/profile", middleware.AuthMiddleware(http.HandlerFunc(forum.ProfileHandler)))
