@@ -28,7 +28,7 @@
         {{end}}
       </nav>
       <aside>
-        {{if .IsAuthenticated}}
+        {{if and .IsAuthenticated (not .IsProfilePage)}}
         <a href="/posts?filter=drafts">Drafts ({{.DraftCount}})</a>
         <a href="/posts?filter=trash">Trash ({{.TrashCount}})</a>
         {{end}}
