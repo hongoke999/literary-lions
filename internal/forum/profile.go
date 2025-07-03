@@ -1,12 +1,16 @@
 package forum
 
 import (
+	"fmt"
+	"io"
 	"literary-lions/internal/auth"
 	"literary-lions/internal/db"
 	"literary-lions/internal/middleware"
 	"literary-lions/internal/models"
 	"literary-lions/internal/ui"
 	"net/http"
+	"os"
+	"path/filepath"
 )
 
 func ProfileHandler(w http.ResponseWriter, r *http.Request) {
@@ -86,7 +90,7 @@ func ProfileHandler(w http.ResponseWriter, r *http.Request) {
 	ui.Render(w, "profile.html", data)
 }
 
-func UpdateProfileHandler(w http.ResponseWriter, r *http.Request) {
+/* func UpdateProfileHandler(w http.ResponseWriter, r *http.Request) {
 	userID := middleware.GetUserIDFromContext(r)
 	if userID == 0 {
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
@@ -116,6 +120,253 @@ func UpdateProfileHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Render with success message and exit edit mode
+	renderProfilePage(w, userID, false, "", "Profile updated successfully!")
+} */
+
+/* func UpdateProfileHandler(w http.ResponseWriter, r *http.Request) {
+	userID := middleware.GetUserIDFromContext(r)
+	if userID == 0 {
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			return
+	}
+
+	if r.Method != http.MethodPost {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			return
+	}
+
+	// Parse multipart form with 10MB max memory
+	err := r.ParseMultipartForm(10 << 20) // 10MB max
+	if err != nil {
+			renderProfilePage(w, userID, true, "Failed to parse form data", "")
+			return
+	}
+
+	bio := r.FormValue("bio")
+	
+	// Handle file upload
+	var avatarURL string
+	file, handler, err := r.FormFile("avatar")
+	if err == nil {
+			defer file.Close()
+			
+			// Validate file size (2MB max)
+			if handler.Size > 2<<20 { // 2MB
+					renderProfilePage(w, userID, true, "Avatar image too large (max 2MB)", "")
+					return
+			}
+			
+			// Validate file type
+			allowedTypes := map[string]bool{
+					"image/jpeg": true,
+					"image/png":  true,
+					"image/gif":  true,
+			}
+			if !allowedTypes[handler.Header.Get("Content-Type")] {
+					renderProfilePage(w, userID, true, "Only JPG, PNG, or GIF images are allowed", "")
+					return
+			}
+			
+			// Generate unique filename
+			ext := filepath.Ext(handler.Filename)
+			newFilename := fmt.Sprintf("avatar_%d%s", userID, ext)
+			
+			// Create uploads directory if it doesn't exist
+			uploadDir := "./static/uploads"
+			if _, err := os.Stat(uploadDir); os.IsNotExist(err) {
+					os.MkdirAll(uploadDir, 0755)
+			}
+			
+			// Save the file
+			filePath := filepath.Join(uploadDir, newFilename)
+			dst, err := os.Create(filePath)
+			if err != nil {
+					renderProfilePage(w, userID, true, "Failed to save avatar", "")
+					return
+			}
+			defer dst.Close()
+			
+			if _, err := io.Copy(dst, file); err != nil {
+					renderProfilePage(w, userID, true, "Failed to save avatar", "")
+					return
+			}
+			
+			avatarURL = "/static/uploads/" + newFilename
+	} else if err != http.ErrMissingFile {
+			// Only error if it's not just a missing file
+			renderProfilePage(w, userID, true, "Error processing avatar", "")
+			return
+	}
+
+	// Update database
+	tx, err := db.DB.Begin()
+	if err != nil {
+			renderProfilePage(w, userID, true, "Database error", "")
+			return
+	}
+	defer tx.Rollback()
+
+	// If new avatar was uploaded, update both bio and avatar
+	if avatarURL != "" {
+			_, err = tx.Exec(`
+					UPDATE users 
+					SET bio = ?, avatar_url = ?
+					WHERE id = ?`,
+					bio, avatarURL, userID)
+	} else {
+			// Otherwise just update bio
+			_, err = tx.Exec(`
+					UPDATE users 
+					SET bio = ?
+					WHERE id = ?`,
+					bio, userID)
+	}
+
+	if err != nil {
+			renderProfilePage(w, userID, true, "Failed to update profile", "")
+			return
+	}
+
+	if err := tx.Commit(); err != nil {
+			renderProfilePage(w, userID, true, "Failed to save changes", "")
+			return
+	}
+
+	renderProfilePage(w, userID, false, "", "Profile updated successfully!")
+} */
+
+func UpdateProfileHandler(w http.ResponseWriter, r *http.Request) {
+	userID := middleware.GetUserIDFromContext(r)
+	if userID == 0 {
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			return
+	}
+
+	if r.Method != http.MethodPost {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			return
+	}
+
+	// Parse multipart form with 10MB max memory
+	err := r.ParseMultipartForm(10 << 20) // 10MB max
+	if err != nil {
+			renderProfilePage(w, userID, true, "Failed to parse form data", "")
+			return
+	}
+
+	bio := r.FormValue("bio")
+	removeAvatar := r.FormValue("remove_avatar") == "true"
+	
+	// Get current user to check existing avatar
+	currentUser, err := models.GetUserByID(userID)
+	if err != nil {
+			renderProfilePage(w, userID, true, "Failed to load user data", "")
+			return
+	}
+
+	var avatarURL string
+	file, handler, err := r.FormFile("avatar")
+	if err == nil {
+			defer file.Close()
+			
+			// Validate file size (2MB max)
+			if handler.Size > 2<<20 { // 2MB
+					renderProfilePage(w, userID, true, "Avatar image too large (max 2MB)", "")
+					return
+			}
+			
+			// Validate file type
+			allowedTypes := map[string]bool{
+					"image/jpeg": true,
+					"image/png":  true,
+					"image/gif":  true,
+			}
+			if !allowedTypes[handler.Header.Get("Content-Type")] {
+					renderProfilePage(w, userID, true, "Only JPG, PNG, or GIF images are allowed", "")
+					return
+			}
+			
+			// Generate unique filename
+			ext := filepath.Ext(handler.Filename)
+			newFilename := fmt.Sprintf("avatar_%d%s", userID, ext)
+			
+			// Create uploads directory if it doesn't exist
+			uploadDir := "./static/uploads"
+			if _, err := os.Stat(uploadDir); os.IsNotExist(err) {
+					os.MkdirAll(uploadDir, 0755)
+			}
+			
+			// Save the file
+			filePath := filepath.Join(uploadDir, newFilename)
+			dst, err := os.Create(filePath)
+			if err != nil {
+					renderProfilePage(w, userID, true, "Failed to save avatar", "")
+					return
+			}
+			defer dst.Close()
+			
+			if _, err := io.Copy(dst, file); err != nil {
+					renderProfilePage(w, userID, true, "Failed to save avatar", "")
+					return
+			}
+			
+			avatarURL = "/static/uploads/" + newFilename
+			
+			// If uploading new avatar, ignore remove checkbox
+			removeAvatar = false
+	} else if err != http.ErrMissingFile {
+			// Only error if it's not just a missing file
+			renderProfilePage(w, userID, true, "Error processing avatar", "")
+			return
+	}
+
+	// Start database transaction
+	tx, err := db.DB.Begin()
+	if err != nil {
+			renderProfilePage(w, userID, true, "Database error", "")
+			return
+	}
+	defer tx.Rollback()
+
+	// Handle avatar removal
+	if removeAvatar && currentUser.AvatarURL != "" {
+			// Delete the file from server
+			filePath := filepath.Join(".", currentUser.AvatarURL)
+			if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
+					renderProfilePage(w, userID, true, "Failed to remove avatar", "")
+					return
+			}
+			// Set avatarURL to empty string to clear it in DB
+			avatarURL = ""
+	}
+
+	// Update database
+	if avatarURL != "" || removeAvatar {
+			// Update both bio and avatar
+			_, err = tx.Exec(`
+					UPDATE users 
+					SET bio = ?, avatar_url = ?
+					WHERE id = ?`,
+					bio, avatarURL, userID)
+	} else {
+			// Only update bio
+			_, err = tx.Exec(`
+					UPDATE users 
+					SET bio = ?
+					WHERE id = ?`,
+					bio, userID)
+	}
+
+	if err != nil {
+			renderProfilePage(w, userID, true, "Failed to update profile", "")
+			return
+	}
+
+	if err := tx.Commit(); err != nil {
+			renderProfilePage(w, userID, true, "Failed to save changes", "")
+			return
+	}
+
 	renderProfilePage(w, userID, false, "", "Profile updated successfully!")
 }
 

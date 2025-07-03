@@ -13,7 +13,7 @@
   </div>
   {{ end }}
 
-  <!-- Avatar Section (now on top) -->
+  <!-- Avatar Section -->
   <div class="avatar-section">
     {{ if .User.AvatarURL }}
     <a href="/profile"><img src="{{ .User.AvatarURL }}" alt="{{ .User.Username }}'s avatar" class="profile-avatar"></a>
@@ -40,19 +40,29 @@
     {{ end }}
   </div>
 
-  <!-- Edit Form (Only visible in edit mode) -->
+  <!-- Edit Form -->
   {{ if and .IsAuthenticated .EditMode }}
   <div class="profile-edit-form">
     <h3>Edit Profile</h3>
-    <form method="POST" action="/profile/update">
+    <form method="POST" action="/profile/update" enctype="multipart/form-data">
       <div class="form-group">
         <label for="bio">Bio</label>
         <textarea id="bio" name="bio" rows="3">{{ .User.Bio }}</textarea>
       </div>
       <div class="form-group">
-        <label for="avatar_url">Avatar URL</label>
-        <input type="text" id="avatar_url" name="avatar_url" value="{{ .User.AvatarURL }}"
-          placeholder="https://example.com/avatar.jpg">
+        <label for="avatar">Avatar</label>
+        {{ if .User.AvatarURL }}
+        <div class="current-avatar">
+          <img src="{{ .User.AvatarURL }}" alt="Current avatar"
+            style="max-width: 100px; display: block; margin-bottom: 10px;">
+          <div class="remove-avatar">
+            <input type="checkbox" id="remove_avatar" name="remove_avatar" value="true">
+            <label for="remove_avatar">Remove current avatar</label>
+          </div>
+        </div>
+        {{ end }}
+        <input type="file" id="avatar" name="avatar" accept="image/*">
+        <small class="form-help">Max size: 2MB (JPG, PNG, GIF)</small>
       </div>
       <div class="form-actions">
         <button type="submit" class="button primary">Save Changes</button>
@@ -223,6 +233,43 @@
     background: #f8f9fa;
     border-radius: 8px;
     border: 1px solid #dee2e6;
+  }
+
+  /* File Upload Styles */
+  .form-help {
+    display: block;
+    margin-top: 5px;
+    color: #666;
+    font-size: 12px;
+  }
+
+  .current-avatar {
+    margin-bottom: 10px;
+  }
+
+  input[type="file"] {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    background: white;
+  }
+
+  /* Remove Avatar Checkbox Styles */
+  .remove-avatar {
+    margin: 10px 0;
+    display: flex;
+    align-items: center;
+  }
+
+  .remove-avatar input[type="checkbox"] {
+    margin-right: 8px;
+  }
+
+  .remove-avatar label {
+    font-size: 14px;
+    color: #666;
+    cursor: pointer;
   }
 
 
