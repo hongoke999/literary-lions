@@ -9,6 +9,9 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+    "strings"
+    "database/sql"
+    "errors"
 )
 
 // GET /posts
@@ -57,3 +60,60 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
     ListPostsHandler(w, r)
 }
 
+func PostDetailHandler(w http.ResponseWriter, r *http.Request) {
+
+parts := strings.SplitN(r.URL.Path, "/", 3)
+if len(parts) < 3 {
+    http.NotFound(w, r)
+    return
+}
+
+id, err := strconv.Atoi(parts[2])
+if err != nil {
+    http.NotFound(w, r)
+    return
+}
+
+post, err := models.GetPostByID(id)
+if err != nil {
+    if errors.Is(err, sql.ErrNoRows) {
+        http.NotFound(w, r)
+        return
+    }
+    middleware.RenderServerError(w)
+    return
+}
+
+comments, err := models.GetCommentsByPost(id)
+if err != nil {
+    middleware.RenderServerError(w)
+    return
+}
+
+for i := range comments {
+    likes, dislikes, err := models.CountLikes("comment", comments[i].ID)
+    if err != nil {
+        middleware.RenderServerError(w)
+        return
+    }
+    comments[i].Likes = likes
+    comments[i].Dislikes = dislikes
+}
+
+likes, dislikes, err := models.CountLikes("post", id)
+if err != nil {
+    middleware.RenderServerError(w)
+    return
+}
+
+data := map[string]interface{}{
+    "Title": post.Title,
+    "Post": post,
+    "Comments": comments,
+    "IsAuthenticated": auth.IsAuthenticated(r),
+    "Likes": likes,
+    "Dislikes": dislikes,
+}
+
+ui.Render(w, "post_detail.html", data)
+}

@@ -15,6 +15,7 @@ func main() {
 	var (
 		migrate   = flag.Bool("migrate", false, "Run all pending DB migrations")
 		rollback  = flag.Bool("rollback", false, "Rollback the last applied migration")
+		seed     = flag.Bool("seed", false, "Seed the DB with dummy data")
 		dbPath    = flag.String("db", "internal/db/forum.db", "Path to SQLite database file")
 		migrationsDir = flag.String("migrations", "internal/db/migrations", "Path to migration files")
 	)
@@ -30,6 +31,10 @@ func main() {
 	case *rollback:
 		fmt.Println("Rolling back last migration...")
 		db.RollbackLastMigration(*migrationsDir)
+		return
+	case *seed:
+		fmt.Println("Seeding dummy data...")
+		db.SeedDummyData()
 		return
 	default:
 		// Initialize routes, handlers, templates, etc. here

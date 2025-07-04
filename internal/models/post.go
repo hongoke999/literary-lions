@@ -44,3 +44,23 @@ func GetPosts() ([]Post, error) {
     }
     return posts, nil
 }
+
+
+func GetPostByID(id int) (*Post, error) {
+
+    query := `
+        SELECT p.id, p.user_id, u.username, p.category_id, p.title, p.content, p.created_at
+        FROM posts p
+        JOIN users u ON p.user_id = u.id
+        WHERE p.id = ?`
+
+    row := db.DB.QueryRow(query, id)
+
+    var p Post
+    err := row.Scan(&p.ID, &p.UserID, &p.Username, &p.CategoryID, &p.Title, &p.Content, &p.CreatedAt)
+    if err != nil {
+        return nil, err
+    }
+
+    return &p, nil
+}

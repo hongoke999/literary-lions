@@ -1,0 +1,9 @@
+{{define "content"}}
+  {{range .Posts}}
+    {{template "post_card" .}}
+  {{else}}
+    <div class="post-card">
+      <p>No posts yet. Be the first to share something!</p>
+    </div>
+  {{end}}
+{{end}}

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Create Post – Literary Lion's Den</title>
+  <link rel="stylesheet" href="/static/css/create_post.css">
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <a href="/" class="site-title">Literary Lion's Den</a>
+    </div>
+    <div class="header-center">
+      <div class="search-wrapper">
+        <svg class="search-icon" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18.916 17.717 15.2 14.042a8.043 8.043 0 1 0-1.053 1.069l3.709 3.672a.75.75 0 0 0 1.056-1.066h.004ZM2.5 9a6.5 6.5 0 1 1 11.229 4.446.695.695 0 0 0-.116.077.752.752 0 0 0-.086.132A6.492 6.492 0 0 1 2.5 9Z"/>
+        </svg>
+        <input type="text" class="search-bar" placeholder="Search Lion's Den">
+      </div>
+    </div>
+    <div class="header-right">
+      <label for="login-toggle" class="btn">Log in</label>
+      <div class="post-options" title="Options">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="rgb(219, 228, 233)" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="4" cy="10" r="1.7"/>
+          <circle cx="10" cy="10" r="1.7"/>
+          <circle cx="16" cy="10" r="1.7"/>
+        </svg>
+      </div>
+    </div>
+  </header>
+
+  <!-- Page Content -->
+  <div class="page">
+    <main class="main-content">
+
+        <div class="top-level">
+                <h1>Create Post</h1>
+                <a href="drafts">Drafts</a>
+        </div>
+
+        <div class="post-composer">
+            <form method="POST" action="/posts/create" class="post-form">
+
+                <div class="form-group">
+                <select name="category" id="category" required class="styled-select">
+                    <option value="">Select a Category</option>
+                    <option value="Classics">Classics</option>
+                    <option value="Fantasy">Fantasy</option>
+                    <option value="Nonfiction">Nonfiction</option>
+                </select>
+                </div>
+
+                <div class="form-group">
+                <input type="text" name="title" id="title" maxlength="300" required placeholder="Title">
+                </div>
+
+                <div class="form-group">
+                <textarea name="content" id="content" rows="8" placeholder="Body text" required></textarea>
+                </div>
+
+                <div class="button-wrapper">
+                <button type="draft" class="btn">Save Draft</button>
+                <button type="submit" class="btn">Post</button>
+                </div>
+
+            </form>
+        </div>
+      
+
+    </main>
+  </div>
+
+</body>
+</html>

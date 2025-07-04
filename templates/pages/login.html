@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login – Literary Lion's Den</title>
+  <link rel="stylesheet" href="/static/css/theme.css">
+  <style>
+
+    body {
+      margin: 0;
+      height: 100vh;
+      background-color: rgb(9, 15, 17);
+
+    background-image: url("https://www.redditstatic.com/shreddit/assets/account/standalone-auth-bg.svg");
+    background-repeat: repeat;
+    background-size: auto;
+    
+    }
+    
+
+    .header {
+      display: flex;
+      align-items: center;
+      padding: 12px 20px;
+      background-color: rgb(14, 17, 19);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .site-title {
+      font-weight: bold;
+      color: white;
+      font-size: large;
+    }
+
+    .modal-wrapper {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: calc(100vh - 60px); /* leaves room for the header */
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <a href="/" class="site-title">Literary Lion's Den</a>
+  </header>
+
+  <div class="modal-wrapper">
+    {{template "login_modal" .}}
+  </div>
+
+</body>
+</html>

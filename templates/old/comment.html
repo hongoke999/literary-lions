@@ -1,0 +1,36 @@
+{{ define "comment" }}
+<div class="comment">
+
+  <!-- User Info Line -->
+  <div class="comment-meta">
+    <img src="{{ .User.AvatarURL }}" alt="user" class="avatar">
+    <span class="username">{{ .User.Username }}</span>
+    <span class="dot">•</span>
+    <span class="timestamp">{{ .CreatedAgo }}</span>
+    <div class="comment-options">⋯</div>
+  </div>
+
+  <!-- Comment Text -->
+  <div class="comment-body">
+    {{ .Text }}
+  </div>
+
+  <!-- Comment Actions -->
+  <div class="comment-actions">
+    <button class="vote-btn">⬆️</button>
+    <span>{{ .Score }}</span>
+    <button class="vote-btn">⬇️</button>
+    <button class="btn-link">Reply</button>
+  </div>
+
+  <!-- Nested replies (if any) -->
+  {{ if .Replies }}
+  <div class="comment-replies">
+    {{ range .Replies }}
+      {{ template "comment" . }}
+    {{ end }}
+  </div>
+  {{ end }}
+
+</div>
+{{ end }}

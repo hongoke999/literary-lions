@@ -11,6 +11,8 @@ type Comment struct {
     UserID    int
     Content   string
     CreatedAt time.Time
+    Likes int
+    Dislikes int
 }
 
 func CreateComment(postID, userID int, content string) error {

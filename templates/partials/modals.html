@@ -1,0 +1,51 @@
+{{define "modals"}}
+<input type="checkbox" id="login-toggle" class="modal-toggle" {{if .ShowLoginModal}}checked{{end}}>
+<input type="checkbox" id="register-toggle" class="modal-toggle" {{if .ShowRegisterModal}}checked{{end}}>
+
+<!-- Login Modal -->
+<div id="login-modal" class="modal">
+  <div class="modal-content">
+    <div class="close-wrapper">
+      <label for="login-toggle" class="close-btn">&times;</label>
+    </div>
+
+    <div class="body-wrapper">
+      <h1>Log In</h1>
+      <form method="POST" action="/login" class="user-wrapper">
+        <input type="email" name="email" placeholder="Email" required>
+        <input type="password" name="password" placeholder="Password" required>
+        <div class="submit-wrapper">
+          <button type="submit" class="btn submit">Log In</button>
+        </div>
+      </form>
+      <div class="login-switch">
+        No account? <label for="register-toggle">Register</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Register Modal -->
+<div id="register-modal" class="modal">
+  <div class="modal-content">
+    <div class="close-wrapper">
+      <label for="register-toggle" class="close-btn">&times;</label>
+    </div>
+
+    <div class="body-wrapper">
+      <h1>Register</h1>
+      <form method="POST" action="/register" class="user-wrapper">
+        <input type="text" name="username" placeholder="Username" required>
+        <input type="email" name="email" placeholder="Email" required>
+        <input type="password" name="password" placeholder="Password" required>
+        <div class="submit-wrapper">
+          <button type="submit" class="btn submit">Register</button>
+        </div>
+      </form>
+      <div class="login-switch">
+        Already have an account? <label for="login-toggle">Log in</label>
+      </div>
+    </div>
+  </div>
+</div>
+{{end}}

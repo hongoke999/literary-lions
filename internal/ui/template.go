@@ -1,11 +1,21 @@
 package ui
 
 import (
-	"html/template"
 	"net/http"
-	"path/filepath"
+    "literary-lions/internal/view"
 )
 
+
+func Render(w http.ResponseWriter, name string, data any) {
+    err := view.Templates.ExecuteTemplate(w, "base.html", data)
+    if err != nil {
+        http.Error(w, "Template execution error: "+err.Error(), http.StatusInternalServerError)
+    }
+}
+
+
+//old version
+/*
 func Render(w http.ResponseWriter, name string, data any) {
     files := []string{
         filepath.Join("templates", "layout.html"),
@@ -23,4 +33,4 @@ func Render(w http.ResponseWriter, name string, data any) {
         http.Error(w, "Template execution error: "+err.Error(), http.StatusInternalServerError)
     }
 }
-
+*/

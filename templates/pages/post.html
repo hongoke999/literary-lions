@@ -1,0 +1,66 @@
+{{define "content"}}
+  <div class="post-card">
+    <div class="post-meta">
+      <div class="post-user-info">
+        <img src="{{.Post.AuthorAvatar}}" alt="avatar" class="user-avatar">
+        <span class="username">{{.Post.AuthorUsername}}</span>
+        <span class="dot">•</span>
+        <span class="timestamp">{{.Post.Timestamp}}</span>
+      </div>
+      <div class="post-options">⋯</div>
+    </div>
+
+    <div class="post-title">
+      <h2>{{.Post.Title}}</h2>
+    </div>
+
+    <div class="post-category">
+      <a href="/categories/{{.Post.Category}}">{{.Post.Category}}</a>
+    </div>
+
+    <div class="post-body">
+      {{.Post.Content}}
+    </div>
+
+    <div class="post-actions">
+      <div class="likes">
+        <button class="vote-btn like" form="like-{{.Post.ID}}" title="Like">
+          <svg fill="currentColor" height="16" viewBox="0 0 20 20" width="16" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10 19c-.072 0-.145 0-.218-.006A4.1 4.1 0 0 1 6 14.816V11H2.862a1.751 1.751 0 0 1-1.234-2.993L9.41.28a.836.836 0 0 1 1.18 0l7.782 7.727A1.751 1.751 0 0 1 17.139 11H14v3.882a4.134 4.134 0 0 1-.854 2.592A3.99 3.99 0 0 1 10 19Z" />
+          </svg>
+        </button>
+        <span>{{.Post.LikeCount}}</span>
+        <button class="vote-btn dislike" form="dislike-{{.Post.ID}}" title="Dislike">
+          <svg fill="currentColor" height="16" viewBox="0 0 20 20" width="16" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10 1c.072 0 .145 0 .218.006A4.1 4.1 0 0 1 14 5.184V9h3.138a1.751 1.751 0 0 1 1.234 2.993L10.59 19.72a.836.836 0 0 1-1.18 0l-7.782-7.727A1.751 1.751 0 0 1 2.861 9H6V5.118a4.134 4.134 0 0 1 .854-2.592A3.99 3.99 0 0 1 10 1Z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="comment-section">
+    <h3>Comments</h3>
+
+    {{if .UserLoggedIn}}
+    <form method="POST" action="/posts/{{.Post.ID}}/comments" class="post-form">
+      <div class="form-group">
+        <textarea name="content" rows="4" placeholder="Write a comment..." required></textarea>
+      </div>
+      <div class="button-wrapper">
+        <button type="submit" class="btn">Comment</button>
+      </div>
+    </form>
+    {{else}}
+    <p><a href="/login" class="comment-link">Log in to comment</a></p>
+    {{end}}
+
+    {{range .Comments}}
+      {{template "comment_card" .}}
+    {{else}}
+      <div class="post-card">
+        <p>No comments yet.</p>
+      </div>
+    {{end}}
+  </div>
+{{end}}

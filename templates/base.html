@@ -1,0 +1,30 @@
+{{define "base"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{.Title}}</title>
+    <link rel="stylesheet" href="/static/css/theme.css">
+    {{if .PageCSS}}
+    <link rel="stylesheet" href="/static/css/{{.PageCSS}}">
+    {{end}}
+</head>
+<body>
+
+    {{if .User}}
+        {{template "header_user" .}}
+    {{else}}
+        {{template "header_guest" .}}
+    {{end}}
+
+    {{template "modals" .}}
+
+    <div class="page">
+        <main class="main-content">
+            {{block "content" .}}{{end}}
+        </main>
+    </div>
+
+</body>
+</html>
+{{end}}
