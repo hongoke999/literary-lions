@@ -1,6 +1,9 @@
 package models
 
-import "literary-lions/internal/db"
+import (
+	"database/sql"
+	"literary-lions/internal/db"
+)
 
 type Like struct {
     ID         int
@@ -20,8 +23,25 @@ func SetLike(userID int, targetType string, targetID int, isLike bool) error {
     return err
 }
 
+func GetUserLikeStatus(targetType string, targetID, userID int) (bool, error) {
+    var isLike sql.NullBool
+    err := db.DB.QueryRow(`
+        SELECT is_like FROM likes
+        WHERE user_id = ? AND target_type = ? AND target_id = ?`,
+        userID, targetType, targetID).Scan(&isLike)
+    
+    if err == sql.ErrNoRows {
+        return false, nil
+    }
+    if err != nil {
+        return false, err
+    }
+    
+    return isLike.Bool, nil
+}
+
 func CountLikes(targetType string, targetID int) (int, int, error) {
-    var likes, dislikes int
+    var likes, dislikes sql.NullInt64 
     err := db.DB.QueryRow(`
         SELECT
             SUM(CASE WHEN is_like THEN 1 ELSE 0 END),
@@ -29,5 +49,20 @@ func CountLikes(targetType string, targetID int) (int, int, error) {
         FROM likes
         WHERE target_type = ? AND target_id = ?`, targetType, targetID).
         Scan(&likes, &dislikes)
-    return likes, dislikes, err
+    if err != nil {
+        return 0, 0, err
+    }
+    
+    // Convert NullInt64 to int, using 0 if NULL
+    likeCount := 0
+    if likes.Valid {
+        likeCount = int(likes.Int64)
+    }
+    
+    dislikeCount := 0
+    if dislikes.Valid {
+        dislikeCount = int(dislikes.Int64)
+    }
+    
+    return likeCount, dislikeCount, nil
 }

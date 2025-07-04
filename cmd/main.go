@@ -13,10 +13,9 @@ import (
 
 func main() {
 	var (
-		migrate   = flag.Bool("migrate", false, "Run all pending DB migrations")
-		rollback  = flag.Bool("rollback", false, "Rollback the last applied migration")
-		seed     = flag.Bool("seed", false, "Seed the DB with dummy data")
-		dbPath    = flag.String("db", "internal/db/forum.db", "Path to SQLite database file")
+		migrate       = flag.Bool("migrate", false, "Run all pending DB migrations")
+		rollback      = flag.Bool("rollback", false, "Rollback the last applied migration")
+		dbPath        = flag.String("db", "internal/db/forum.db", "Path to SQLite database file")
 		migrationsDir = flag.String("migrations", "internal/db/migrations", "Path to migration files")
 	)
 	flag.Parse()
@@ -37,17 +36,13 @@ func main() {
 		db.SeedDummyData()
 		return
 	default:
-		// Initialize routes, handlers, templates, etc. here
+		// Initialize routes
 		mux := http.NewServeMux()
-	
 		router.RegisterRoutes(mux)
 
-		// Wrap all routes in logger middleware
-		// handler := middleware.LoggerMiddleware(
-		// 	middleware.RecoverMiddleware(mux),
-		// )
-		
-		handler := middleware.LoggerMiddleware(mux)
+		// Create middleware chain
+		handler := middleware.ErrorHandlerMiddleware(mux)  // Handles errors and panics
+		handler = middleware.LoggerMiddleware(handler)    // Logs requests
 
 		log.Println("Server started at :8080")
 		err := http.ListenAndServe(":8080", handler)
