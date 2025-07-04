@@ -197,13 +197,62 @@ func EditPostHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Render the updated post detail
 	post, _ := models.GetPostByID(postID)
-	comments := []map[string]interface{}{} // You should fetch actual comments here
+	comments, err := models.GetCommentsByPost(postID)
+	if err != nil {
+			log.Printf("Failed to fetch comments: %v", err)
+			comments = []models.Comment{} // Empty slice if error occurs
+	}
+
+	var commentData []map[string]interface{}
+	for _, c := range comments {
+			user, err := models.GetUserByID(c.UserID)
+			username := "unknown"
+			if err == nil {
+					username = user.Username
+			}
+
+			likes, dislikes, err := models.CountLikes("comment", c.ID)
+			if err != nil {
+					likes, dislikes = 0, 0
+			}
+
+			// Get user's like status for this comment
+			var userLikeStatus int
+			if userID != 0 {
+					likeStatus, err := models.GetUserLikeStatus("comment", c.ID, userID)
+					if err == nil {
+							if likeStatus {
+									userLikeStatus = 1
+							} else {
+									userLikeStatus = -1
+							}
+					}
+			}
+
+			commentData = append(commentData, map[string]interface{}{
+					"ID":             c.ID,
+					"Username":       username,
+					"Content":        c.Content,
+					"CreatedAt":      c.CreatedAt,
+					"Likes":         likes,
+					"Dislikes":      dislikes,
+					"UserID":        c.UserID,
+					"UserLikeStatus": userLikeStatus,
+			})
+	}
+
+	draftCount, _ := models.CountUserDrafts(userID)
+	trashCount, _ := models.CountUserTrash(userID)
+	categories, _ := models.GetAllCategories()
 
 	data := map[string]interface{}{
 		"Title":          post.Title,
 		"Post":          post,
-		"Comments":      comments,
+		"Comments":      commentData,
 		"IsAuthenticated": true,
+		"DraftCount":     draftCount,
+		"TrashCount":     trashCount,
+		"Categories": 		categories,
 		"IsOwner":       true,
 	}
 	utils.AddUserGreetingToData(data, r)

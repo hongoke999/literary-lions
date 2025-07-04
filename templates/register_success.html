@@ -1,7 +1,12 @@
 {{ define "content" }}
 <h2>Registration Successful</h2>
-{{ if .Success }}<div class="success">{{ .Success }}</div>{{ end }}
-<p>We've sent a verification email to your address. Please check your inbox and click the verification link to activate
+{{ if .Success }}
+<div class="alert alert-success"><span class="success-message">{{ .Success }}</span><a href="/login"
+    class="cancel-icon">✖</a>
+</div>
+{{ end }}
+<p>We've sent a verification email to your address. Please check your inbox and click the verification link to
+  activate
   your account.</p>
 <p>Didn't receive the email? Check your spam folder or <a href="/register">try registering again</a>.</p>
 <p>Already verified? <a href="/login">Log in here</a></p>

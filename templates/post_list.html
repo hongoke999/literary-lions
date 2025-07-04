@@ -1,9 +1,10 @@
 {{ define "content" }}
-<div class="container">
+<div class="posts-container">
   {{ if .Success }}
-  <div class="success">{{ .Success }}</div>
-  {{ end }}
-
+  <div class="alert alert-success"><span class="success-message">{{ .Success }}</span><a href="/posts"
+      class="cancel-icon">✖</a>
+    {{ end }}
+  </div>
   <div class="filter-controls">
     <form method="GET" action="/posts" class="filter-form">
       <select name="category" onchange="this.form.submit()">
