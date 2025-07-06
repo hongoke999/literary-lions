@@ -215,6 +215,8 @@ aside {
   padding: 20px;
   text-align: center;
   color: #666;
+  background: #f0f0f0;
+  margin: 20px 0px;
 }
 
 /* Success Message */
