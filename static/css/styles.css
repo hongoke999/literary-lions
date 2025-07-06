@@ -69,9 +69,16 @@ label {
 input[type='email'],
 input[type='password'],
 input[type='text'],
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+input[type='email'],
+input[type='password'],
+input[type='text'],
 textarea,
 select {
-  width: 100%;
   padding: 0.5rem;
   border: 1px solid #ddd;
   border-radius: 4px;
@@ -132,7 +139,7 @@ select {
 .comment {
   margin: 1.5rem 0;
   padding: 1rem;
-  background: #f9f9f9;
+  background: #e1e1e1;
   border-radius: 6px;
 }
 
