@@ -7,6 +7,13 @@
   </div>
   {{ end }}
 
+  <div class="search-container">
+    <form method="GET" action="/search" class="search-form">
+      <input type="search" name="q" placeholder="Search posts..." value="{{ .SearchQuery }}" />
+      <button type="submit">Search</button>
+    </form>
+  </div>
+
   <div class="filter-controls">
     <form method="GET" action="/posts" class="filter-form">
       <label for="filter" class="filter-by-label">Filter By:</label>
@@ -89,7 +96,9 @@
   </div>
   {{ else }}
   <div class="no-posts">
-    {{ if eq .CurrentFilter "trash" }}
+    {{ if .SearchQuery }}
+    <p>No posts found matching "{{ .SearchQuery }}".</p>
+    {{ else if eq .CurrentFilter "trash" }}
     <p>Your trash is empty.</p>
     {{ else if eq .CurrentFilter "drafts" }}
     <p>You have no drafts.</p>

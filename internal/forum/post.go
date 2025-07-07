@@ -2,6 +2,7 @@ package forum
 
 import (
 	"database/sql"
+	"fmt"
 	"literary-lions/internal/auth"
 	"literary-lions/internal/middleware"
 	"literary-lions/internal/models"
@@ -549,5 +550,67 @@ func DeletePermanentlyHandler(w http.ResponseWriter, r *http.Request) {
 			data["DraftCount"] = draftCount
 	}
 
+	ui.Render(w, "post_list.html", data)
+}
+
+func SearchHandler(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query().Get("q")
+	if query == "" {
+			ListPostsHandler(w, r)
+			return
+	}
+
+	var userID int
+	var draftCount, trashCount int
+	isAuthenticated := auth.IsAuthenticated(r)
+	
+	if isAuthenticated {
+			userID = auth.UserIDFromRequest(r)
+			var err error
+			draftCount, err = models.CountUserDrafts(userID)
+			if err != nil {
+					log.Printf("Failed to count drafts: %v", err)
+			}
+			
+			trashCount, err = models.CountUserTrash(userID)
+			if err != nil {
+					log.Printf("Failed to count trash: %v", err)
+			}
+	}
+
+	posts, err := models.SearchPosts(query, userID)
+	if err != nil {
+			log.Printf("Search failed: %v", err)
+			http.Error(w, "Search failed", http.StatusInternalServerError)
+			return
+	}
+
+	categories, err := models.GetAllCategories()
+	if err != nil {
+			log.Printf("Failed to fetch categories: %v", err)
+			// Continue with empty categories
+	}
+
+	categoryMap := make(map[int]models.Category)
+	for _, cat := range categories {
+			categoryMap[cat.ID] = cat
+	}
+
+	data := map[string]interface{}{
+			"Title":           fmt.Sprintf("Search Results for '%s'", query),
+			"Posts":           posts,
+			"Categories":      categories,
+			"CategoryMap":     categoryMap,
+			"CurrentCategory": 0,
+			"CurrentFilter":   "",
+			"CurrentSort":     "latest",
+			"SearchQuery":     query,
+			"IsAuthenticated": isAuthenticated,
+			"UserID":          userID,
+			"DraftCount":      draftCount,
+			"TrashCount":      trashCount,
+	}
+
+	utils.AddUserGreetingToData(data, r)
 	ui.Render(w, "post_list.html", data)
 }

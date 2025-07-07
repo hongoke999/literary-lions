@@ -20,6 +20,7 @@ func RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/forgot-password", auth.ForgotPasswordHandler)
 	mux.HandleFunc("/reset-password", auth.ResetPasswordHandler)
 	mux.Handle("/profile/", http.HandlerFunc(forum.ViewProfileHandler)) 
+	mux.HandleFunc("/search", forum.SearchHandler)
 
 	// --- Protected Routes ---
 	mux.Handle("/posts/create", middleware.AuthMiddleware(http.HandlerFunc(forum.CreatePostHandler)))
