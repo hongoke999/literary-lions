@@ -583,3 +583,38 @@ a {
 a:hover {
   text-decoration: underline;
 }
+
+/* filters */
+.filter-controls {
+  margin-bottom: 20px;
+  display: flex;
+  gap: 10px;
+}
+
+.filter-controls select {
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background-color: white;
+  font-size: 14px;
+}
+
+.filter-controls select:hover {
+  border-color: #aaa;
+}
+
+.filter-controls select:focus {
+  outline: none;
+  border-color: #2980b9;
+  box-shadow: 0 0 0 2px rgba(41, 128, 185, 0.2);
+}
+
+.sort-by-label {
+  display: inline-block;
+  margin: 0px 10px;
+}
+
+.filter-by-label {
+  display: inline-block;
+  margin: 0px 10px 0px 0px;
+}

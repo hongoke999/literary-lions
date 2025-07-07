@@ -17,53 +17,55 @@ import (
 func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
 	categoryID, _ := strconv.Atoi(r.URL.Query().Get("category"))
 	filter := r.URL.Query().Get("filter")
+	sort := r.URL.Query().Get("sort")
 	
 	var userID int
 	var draftCount, trashCount int
 	isAuthenticated := auth.IsAuthenticated(r)
 	if isAuthenticated {
-			userID = auth.UserIDFromRequest(r)
-			var err error
-			draftCount, err = models.CountUserDrafts(userID)
-			if err != nil {
-					log.Printf("Failed to count drafts: %v", err)
-			}
-			trashCount, err = models.CountUserTrash(userID)
-			if err != nil {
-					log.Printf("Failed to count trash: %v", err)
-			}
+					userID = auth.UserIDFromRequest(r)
+					var err error
+					draftCount, err = models.CountUserDrafts(userID)
+					if err != nil {
+									log.Printf("Failed to count drafts: %v", err)
+					}
+					trashCount, err = models.CountUserTrash(userID)
+					if err != nil {
+									log.Printf("Failed to count trash: %v", err)
+					}
 	}
 
 	categories, err := models.GetAllCategories()
 	if err != nil {
-			log.Printf("Failed to fetch categories: %v", err)
-			http.Error(w, "Failed to fetch categories", http.StatusInternalServerError)
-			return
+					log.Printf("Failed to fetch categories: %v", err)
+					http.Error(w, "Failed to fetch categories", http.StatusInternalServerError)
+					return
 	}
 
-	posts, err := models.GetPostsWithFilters(userID, categoryID, filter)
+	posts, err := models.GetPostsWithFilters(userID, categoryID, filter, sort)
 	if err != nil {
-			log.Printf("Failed to fetch posts: %v", err)
-			http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
-			return
+					log.Printf("Failed to fetch posts: %v", err)
+					http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
+					return
 	}
 
 	categoryMap := make(map[int]models.Category)
 	for _, cat := range categories {
-			categoryMap[cat.ID] = cat
+					categoryMap[cat.ID] = cat
 	}
 
 	data := map[string]interface{}{
-			"Title":           "All Posts",
-			"Posts":           posts,
-			"Categories":      categories,
-			"CategoryMap":     categoryMap,
-			"CurrentCategory": categoryID,
-			"CurrentFilter":   filter,
-			"IsAuthenticated": auth.IsAuthenticated(r),
-			"UserID":          userID,
-			"DraftCount":      draftCount,
-			"TrashCount":      trashCount,
+					"Title":           "All Posts",
+					"Posts":           posts,
+					"Categories":      categories,
+					"CategoryMap":     categoryMap,
+					"CurrentCategory": categoryID,
+					"CurrentFilter":   filter,
+					"CurrentSort":     sort,
+					"IsAuthenticated": auth.IsAuthenticated(r),
+					"UserID":          userID,
+					"DraftCount":      draftCount,
+					"TrashCount":      trashCount,
 	}
 
 	utils.AddUserGreetingToData(data, r)
@@ -423,8 +425,8 @@ func RestorePostHandler(w http.ResponseWriter, r *http.Request) {
 			// Continue with trashCount = 0
 	}
 
-	// Get posts with trash filter
-	posts, err := models.GetPostsWithFilters(userID, 0, "trash")
+	// Get posts with trash filter and default sort
+	posts, err := models.GetPostsWithFilters(userID, 0, "trash", "latest")
 	if err != nil {
 			log.Printf("Failed to fetch posts: %v", err)
 			http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
@@ -449,6 +451,7 @@ func RestorePostHandler(w http.ResponseWriter, r *http.Request) {
 			"CategoryMap":    categoryMap,
 			"CurrentCategory": 0,
 			"CurrentFilter":  "trash",
+			"CurrentSort":    "latest",
 			"IsAuthenticated": true,
 			"Username":       username,
 			"TrashCount":     trashCount,
@@ -507,8 +510,8 @@ func DeletePermanentlyHandler(w http.ResponseWriter, r *http.Request) {
 			trashCount = 0
 	}
 
-	// Get posts with trash filter
-	posts, err := models.GetPostsWithFilters(userID, 0, "trash")
+	// Get posts with trash filter and default sort
+	posts, err := models.GetPostsWithFilters(userID, 0, "trash", "latest")
 	if err != nil {
 			log.Printf("Failed to fetch posts: %v", err)
 			http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
@@ -533,6 +536,7 @@ func DeletePermanentlyHandler(w http.ResponseWriter, r *http.Request) {
 			"CategoryMap":    categoryMap,
 			"CurrentCategory": 0,
 			"CurrentFilter":  "trash",
+			"CurrentSort":    "latest",
 			"IsAuthenticated": true,
 			"Username":       username,
 			"TrashCount":     trashCount,

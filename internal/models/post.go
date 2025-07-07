@@ -72,7 +72,7 @@ func DeletePost(postID, userID int) error {
     return err
 }
 
-func GetPostsWithFilters(userID, categoryID int, filter string) ([]Post, error) {
+func GetPostsWithFilters(userID, categoryID int, filter, sort string) ([]Post, error) {
     query := `
         SELECT 
             p.id, p.user_id, u.username, p.category_id, p.title, p.content, 
@@ -115,7 +115,17 @@ func GetPostsWithFilters(userID, categoryID int, filter string) ([]Post, error) 
         query += " AND p.status = 'published'"
     }
     
-    query += " ORDER BY p.created_at DESC"
+    // Add sorting with table prefixes
+    switch sort {
+    case "popular":
+        query += " ORDER BY like_count DESC, p.created_at DESC"
+    case "latest":
+        query += " ORDER BY p.created_at DESC"
+    case "oldest":
+        query += " ORDER BY p.created_at ASC"
+    default:
+        query += " ORDER BY p.created_at DESC" // Default to latest
+    }
     
     rows, err := db.DB.Query(query, args...)
     if err != nil {

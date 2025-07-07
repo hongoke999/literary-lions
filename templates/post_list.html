@@ -9,6 +9,7 @@
 
   <div class="filter-controls">
     <form method="GET" action="/posts" class="filter-form">
+      <label for="filter" class="filter-by-label">Filter By:</label>
       <select name="category" onchange="this.form.submit()">
         <option value="0">All Categories</option>
         {{ range .Categories }}
@@ -23,6 +24,12 @@
         <option value="liked" {{ if eq .CurrentFilter "liked" }}selected{{ end }}>Liked Posts</option>
         <option value="trash" {{ if eq .CurrentFilter "trash" }}selected{{ end }}>Trash</option>
         {{ end }}
+      </select>
+      <label for="sort" class="sort-by-label">Sort By:</label>
+      <select name="sort" onchange="this.form.submit()">
+        <option value="latest" {{ if eq .CurrentSort "latest" }}selected{{ end }}>Latest</option>
+        <option value="oldest" {{ if eq .CurrentSort "oldest" }}selected{{ end }}>Oldest</option>
+        <option value="popular" {{ if eq .CurrentSort "popular" }}selected{{ end }}>Most Popular</option>
       </select>
     </form>
   </div>
