@@ -325,11 +325,6 @@ aside {
   font-size: 16px;
 }
 
-/* Edit Button */
-.edit-button {
-  margin-top: 10px;
-}
-
 /* Edit Form */
 .profile-edit-form {
   max-width: 600px;
@@ -338,6 +333,22 @@ aside {
   background: #f8f9fa;
   border-radius: 8px;
   border: 1px solid #dee2e6;
+}
+
+.edit-profile-btn {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 6px 12px;
+  background-color: #4a6fa5;
+  color: white;
+  text-decoration: none;
+  border-radius: 4px;
+  font-size: 14px;
+  transition: background-color 0.2s;
+}
+
+.edit-profile-btn:hover {
+  background-color: #3a5a8a;
 }
 
 /* File Upload Styles */
@@ -428,11 +439,6 @@ input[type='file'] {
   margin-top: 15px;
   color: #333;
   line-height: 1.5;
-}
-
-.edit-button {
-  margin-top: 15px;
-  display: inline-block;
 }
 
 /* Edit Form */

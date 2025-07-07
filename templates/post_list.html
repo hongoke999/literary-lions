@@ -1,10 +1,12 @@
 {{ define "content" }}
 <div class="posts-container">
   {{ if .Success }}
-  <div class="alert alert-success"><span class="success-message">{{ .Success }}</span><a href="/posts"
-      class="cancel-icon">✖</a>
-    {{ end }}
+  <div class="alert alert-success">
+    <span class="success-message">{{ .Success }}</span>
+    <a href="/posts" class="cancel-icon">✖</a>
   </div>
+  {{ end }}
+
   <div class="filter-controls">
     <form method="GET" action="/posts" class="filter-form">
       <select name="category" onchange="this.form.submit()">
@@ -32,17 +34,21 @@
       <h2><a href="/posts/{{ .ID }}">{{ .Title }}</a></h2>
 
       <div class="post-meta">
-        <span>Posted by {{ .Username }}</span>
-        <span>on {{ .CreatedAt.Format "Jan 2, 2006" }}</span>
-        {{ if .UpdatedAt }}
-        <span>(updated {{ .UpdatedAt.Format "Jan 2, 2006" }})</span>
-        {{ end }}
-        {{ if eq .Status "draft" }}
+        <span>Posted by
+          <a href="{{if and $.IsAuthenticated (eq $.UserID .UserID)}}/profile{{else}}/profile/{{.UserID}}{{end}}">
+            {{.Username}}
+          </a>
+        </span>
+        <span>on {{.CreatedAt.Format "Jan 2, 2006"}}</span>
+        {{if .UpdatedAt}}
+        <span>(updated {{.UpdatedAt.Format "Jan 2, 2006"}})</span>
+        {{end}}
+        {{if eq .Status "draft"}}
         <span class="draft-badge">Draft</span>
-        {{ end }}
-        {{ if eq .Status "deleted" }}
+        {{end}}
+        {{if eq .Status "deleted"}}
         <span class="trash-badge">Trashed</span>
-        {{ end }}
+        {{end}}
       </div>
 
       <div class="post-content">
@@ -51,12 +57,14 @@
 
       <div class="post-actions">
         {{ if eq .Status "deleted" }}
+        {{ if $.IsAuthenticated }}
         <form action="/posts/restore/{{ .ID }}" method="POST" style="display: inline;">
           <button type="submit" class="button">Restore</button>
         </form>
         <form action="/posts/delete-permanently/{{ .ID }}" method="POST" style="display: inline;">
           <button type="submit" class="button danger">Delete Permanently</button>
         </form>
+        {{ end }}
         {{ else }}
         {{ if and $.IsAuthenticated (eq $.UserID .UserID) }}
         <a href="/posts/edit/{{ .ID }}" class="button">Edit</a>

@@ -17,7 +17,7 @@
         <!-- Show Logout if user is logged in -->
         <a href="/posts/create">New Post</a>
         <a href="/logout">Logout</a>
-        {{if .Username}} <!-- Only show if Username is not empty -->
+        {{if .UserID}} <!-- Changed from .Username to .UserID -->
         <a href="/profile"><span class="greeting-container">hello, <strong
               class="greeting">{{.Username}}</strong></span></a>
         {{end}}

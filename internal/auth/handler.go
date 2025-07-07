@@ -289,6 +289,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 			"IsAuthenticated": true,
 			"Success":         "Login successful! Welcome back, " + user.Username + "!",
 			"Username":        user.Username,
+			"UserID":          user.ID,
 			"DraftCount":      draftCount,
 			"TrashCount":      trashCount,
 	}

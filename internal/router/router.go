@@ -19,6 +19,7 @@ func RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/verify", auth.VerifyEmailHandler)
 	mux.HandleFunc("/forgot-password", auth.ForgotPasswordHandler)
 	mux.HandleFunc("/reset-password", auth.ResetPasswordHandler)
+	mux.Handle("/profile/", http.HandlerFunc(forum.ViewProfileHandler)) 
 
 	// --- Protected Routes ---
 	mux.Handle("/posts/create", middleware.AuthMiddleware(http.HandlerFunc(forum.CreatePostHandler)))
@@ -28,15 +29,15 @@ func RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("/posts/delete-permanently/", middleware.AuthMiddleware(http.HandlerFunc(forum.DeletePermanentlyHandler)))
 	mux.Handle("/posts/comment", middleware.AuthMiddleware(http.HandlerFunc(forum.AddCommentHandler)))
 	
-	// Updated like/dislike routes to avoid conflicts
 	mux.Handle("/posts/like/", middleware.AuthMiddleware(http.HandlerFunc(forum.LikePostHandler)))
 	mux.Handle("/posts/dislike/", middleware.AuthMiddleware(http.HandlerFunc(forum.DislikePostHandler)))
 	mux.Handle("/comments/like/", middleware.AuthMiddleware(http.HandlerFunc(forum.LikeCommentHandler)))
 	mux.Handle("/comments/dislike/", middleware.AuthMiddleware(http.HandlerFunc(forum.DislikeCommentHandler)))
 	mux.Handle("/comments/edit/", middleware.AuthMiddleware(http.HandlerFunc(forum.EditCommentHandler)))
 	mux.Handle("/comments/delete/", middleware.AuthMiddleware(http.HandlerFunc(forum.DeleteCommentHandler)))
-	
-	mux.Handle("/profile", middleware.AuthMiddleware(http.HandlerFunc(forum.ProfileHandler)))
+
+	mux.Handle("/profile", middleware.AuthMiddleware(http.HandlerFunc(forum.MyProfileHandler)))
+	mux.Handle("/profile/edit", middleware.AuthMiddleware(http.HandlerFunc(forum.EditProfileHandler)))
 	mux.Handle("/profile/update", middleware.AuthMiddleware(http.HandlerFunc(forum.UpdateProfileHandler)))
 
 	// --- Static Files ---

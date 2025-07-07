@@ -19,8 +19,12 @@
     <div class="avatar-placeholder">{{ substr .User.Username 0 1 | upper }}</div>
     {{ end }}
 
-    {{ if and .IsAuthenticated (not .EditMode) }}
-    <a href="?edit=true" class="button edit-button">Edit Profile</a>
+    {{ if .IsOwner }}
+    {{ if .EditMode }}
+    <a href="/profile" class="edit-profile-btn">View Profile</a>
+    {{ else }}
+    <a href="/profile/edit" class="edit-profile-btn">Edit Profile</a>
+    {{ end }}
     {{ end }}
   </div>
 
@@ -36,8 +40,8 @@
     {{ end }}
   </div>
 
-  <!-- Edit Form -->
-  {{ if and .IsAuthenticated .EditMode }}
+  <!-- Edit Form (only shown in edit mode for owner) -->
+  {{ if and .IsOwner .EditMode }}
   <div class="profile-edit-form">
     <h3>Edit Profile</h3>
     <form method="POST" action="/profile/update" enctype="multipart/form-data">
