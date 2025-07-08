@@ -8,7 +8,7 @@
 
   {{ if .Success }}
   <div class="alert alert-success">
-    {{ .Success }}
+    <span>{{ .Success }}</span><a href="/admin" class="cancel-icon">✖</a>
   </div>
   {{ end }}
 
