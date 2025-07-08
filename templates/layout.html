@@ -17,6 +17,9 @@
         <!-- Show Logout if user is logged in -->
         <a href="/posts/create">New Post</a>
         <a href="/logout">Logout</a>
+        {{ if .IsAdmin }}
+        <a href="/admin">Dashboard</a>
+        {{ end}}
         {{if .UserID}} <!-- Changed from .Username to .UserID -->
         <a href="/profile"><span class="greeting-container">hello, <strong
               class="greeting">{{.Username}}</strong></span></a>
@@ -27,12 +30,12 @@
         <a href="/register">Register</a>
         {{end}}
       </nav>
+      {{if and .IsAuthenticated (not .IsProfilePage) (not .IsAdminPage)}}
       <aside>
-        {{if and .IsAuthenticated (not .IsProfilePage)}}
         <a href="/posts?filter=drafts">Drafts ({{.DraftCount}})</a>
         <a href="/posts?filter=trash">Trash ({{.TrashCount}})</a>
-        {{end}}
       </aside>
+      {{end}}
     </header>
 
     <main>

@@ -16,6 +16,7 @@ type User struct {
 	CreatedAt    time.Time 
 	Bio					 string
 	AvatarURL		 string
+	IsAdmin 		 bool
 }
 
 func CreateUser(email, username, passwordHash string) error {
@@ -41,7 +42,7 @@ func CreateUser(email, username, passwordHash string) error {
 
 func GetUserByEmail(email string) (*User, error) {
 	row := db.DB.QueryRow(
-			`SELECT id, email, username, password_hash, is_verified, created_at, bio, avatar_url 
+			`SELECT id, email, username, password_hash, is_verified, created_at, bio, avatar_url, is_admin 
 				FROM users 
 				WHERE email = ?`, 
 			email)
@@ -50,7 +51,7 @@ func GetUserByEmail(email string) (*User, error) {
 	var bio, avatarURL sql.NullString // Use NullString for nullable fields
 
 	err := row.Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash, &u.IsVerified, 
-					&u.CreatedAt, &bio, &avatarURL)
+					&u.CreatedAt, &bio, &avatarURL, &u.IsAdmin)
 	if err != nil {
 			if err == sql.ErrNoRows {
 					return nil, fmt.Errorf("user not found")
@@ -68,7 +69,7 @@ func GetUserByEmail(email string) (*User, error) {
 func GetUserByID(id int) (*User, error) {
 	row := db.DB.QueryRow(`
 			SELECT id, email, username, password_hash, is_verified, 
-						 created_at, bio, avatar_url 
+						 created_at, bio, avatar_url, is_admin 
 			FROM users 
 			WHERE id = ?`, 
 			id)
@@ -77,7 +78,7 @@ func GetUserByID(id int) (*User, error) {
 	var bio, avatarURL sql.NullString // Use NullString for nullable fields
 	
 	err := row.Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash, &u.IsVerified,
-			&u.CreatedAt, &bio, &avatarURL)
+			&u.CreatedAt, &bio, &avatarURL, &u.IsAdmin)
 	if err != nil {
 			if err == sql.ErrNoRows {
 					return nil, fmt.Errorf("user not found")
@@ -202,4 +203,53 @@ func GetRecentUserComments(userID, limit int) ([]Comment, error) {
 	}
 
 	return comments, nil
+}
+
+func GetAllUsers() ([]User, error) {
+	rows, err := db.DB.Query(`
+		SELECT id, email, username, is_admin, is_verified, created_at 
+		FROM users
+		ORDER BY created_at DESC
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch users: %w", err)
+	}
+	defer rows.Close()
+
+	var users []User
+	for rows.Next() {
+		var u User
+		err := rows.Scan(&u.ID, &u.Email, &u.Username, &u.IsAdmin, &u.IsVerified, &u.CreatedAt)
+		if err != nil {
+			return nil, fmt.Errorf("failed to scan user: %w", err)
+		}
+		users = append(users, u)
+	}
+	return users, nil
+}
+
+func DeleteUser(userID int) error {
+	_, err := db.DB.Exec("DELETE FROM users WHERE id = ?", userID)
+	if err != nil {
+		return fmt.Errorf("failed to delete user: %w", err)
+	}
+	return nil
+}
+
+func MakeAdmin(userID int, isAdmin bool) error {
+	_, err := db.DB.Exec("UPDATE users SET is_admin = ? WHERE id = ?", isAdmin, userID)
+	if err != nil {
+		return fmt.Errorf("failed to update admin status: %w", err)
+	}
+	return nil
+}
+
+// IsUserAdmin checks if a user has admin privileges
+func IsUserAdmin(userID int) (bool, error) {
+    var isAdmin bool
+    err := db.DB.QueryRow("SELECT is_admin FROM users WHERE id = ?", userID).Scan(&isAdmin)
+    if err != nil {
+        return false, fmt.Errorf("failed to check admin status: %w", err)
+    }
+    return isAdmin, nil
 }
