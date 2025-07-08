@@ -292,6 +292,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 			"UserID":          user.ID,
 			"DraftCount":      draftCount,
 			"TrashCount":      trashCount,
+			"IsAdmin":				 user.IsAdmin,
 	}
 
 	ui.Render(w, "post_list.html", data)

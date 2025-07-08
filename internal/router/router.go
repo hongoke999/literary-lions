@@ -41,6 +41,13 @@ func RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("/profile/edit", middleware.AuthMiddleware(http.HandlerFunc(forum.EditProfileHandler)))
 	mux.Handle("/profile/update", middleware.AuthMiddleware(http.HandlerFunc(forum.UpdateProfileHandler)))
 
+	// Add these to your protected routes
+mux.Handle("/admin", middleware.AuthMiddleware(middleware.AdminMiddleware(http.HandlerFunc(auth.AdminDashboard))))
+mux.Handle("/admin/user/delete", middleware.AuthMiddleware(middleware.AdminMiddleware(http.HandlerFunc(auth.HandleDeleteUser))))
+mux.Handle("/admin/user/set-admin", middleware.AuthMiddleware(middleware.AdminMiddleware(http.HandlerFunc(auth.HandleMakeAdmin))))
+mux.Handle("/admin/category/create", middleware.AuthMiddleware(middleware.AdminMiddleware(http.HandlerFunc(auth.HandleCreateCategory))))
+mux.Handle("/admin/category/delete", middleware.AuthMiddleware(middleware.AdminMiddleware(http.HandlerFunc(auth.HandleDeleteCategory))))
+
 	// --- Static Files ---
 	fs := http.FileServer(http.Dir("./static"))
 	mux.Handle("/static/", http.StripPrefix("/static/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

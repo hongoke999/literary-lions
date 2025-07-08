@@ -22,51 +22,66 @@ func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
 	
 	var userID int
 	var draftCount, trashCount int
+	var isAdmin bool
+	var username string
 	isAuthenticated := auth.IsAuthenticated(r)
+	
 	if isAuthenticated {
-					userID = auth.UserIDFromRequest(r)
-					var err error
-					draftCount, err = models.CountUserDrafts(userID)
-					if err != nil {
-									log.Printf("Failed to count drafts: %v", err)
-					}
-					trashCount, err = models.CountUserTrash(userID)
-					if err != nil {
-									log.Printf("Failed to count trash: %v", err)
-					}
+			userID = auth.UserIDFromRequest(r)
+			
+			// Get user details including admin status
+			user, err := models.GetUserByID(userID)
+			if err != nil {
+					log.Printf("Failed to fetch user details: %v", err)
+			} else {
+					isAdmin = user.IsAdmin
+					username = user.Username
+			}
+
+			draftCount, err = models.CountUserDrafts(userID)
+			if err != nil {
+					log.Printf("Failed to count drafts: %v", err)
+			}
+			
+			trashCount, err = models.CountUserTrash(userID)
+			if err != nil {
+					log.Printf("Failed to count trash: %v", err)
+			}
 	}
 
 	categories, err := models.GetAllCategories()
 	if err != nil {
-					log.Printf("Failed to fetch categories: %v", err)
-					http.Error(w, "Failed to fetch categories", http.StatusInternalServerError)
-					return
+			log.Printf("Failed to fetch categories: %v", err)
+			http.Error(w, "Failed to fetch categories", http.StatusInternalServerError)
+			return
 	}
 
 	posts, err := models.GetPostsWithFilters(userID, categoryID, filter, sort)
 	if err != nil {
-					log.Printf("Failed to fetch posts: %v", err)
-					http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
-					return
+			log.Printf("Failed to fetch posts: %v", err)
+			http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
+			return
 	}
 
 	categoryMap := make(map[int]models.Category)
 	for _, cat := range categories {
-					categoryMap[cat.ID] = cat
+			categoryMap[cat.ID] = cat
 	}
 
 	data := map[string]interface{}{
-					"Title":           "All Posts",
-					"Posts":           posts,
-					"Categories":      categories,
-					"CategoryMap":     categoryMap,
-					"CurrentCategory": categoryID,
-					"CurrentFilter":   filter,
-					"CurrentSort":     sort,
-					"IsAuthenticated": auth.IsAuthenticated(r),
-					"UserID":          userID,
-					"DraftCount":      draftCount,
-					"TrashCount":      trashCount,
+			"Title":           "All Posts",
+			"Posts":           posts,
+			"Categories":      categories,
+			"CategoryMap":     categoryMap,
+			"CurrentCategory": categoryID,
+			"CurrentFilter":   filter,
+			"CurrentSort":     sort,
+			"IsAuthenticated": isAuthenticated,
+			"UserID":         userID,
+			"DraftCount":      draftCount,
+			"TrashCount":      trashCount,
+			"IsAdmin":        isAdmin,
+			"Username":       username,
 	}
 
 	utils.AddUserGreetingToData(data, r)
@@ -85,6 +100,7 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 		categories, _ := models.GetAllCategories()
 		draftCount, _ := models.CountUserDrafts(userID)
 		trashCount, _ := models.CountUserTrash(userID)
+		user, _:= models.GetUserByID(userID)
 
 		data := map[string]interface{}{
 			"Categories":     categories,
@@ -93,6 +109,7 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 			"UserID":          userID,
 			"DraftCount":     draftCount,
 			"TrashCount":     trashCount,
+			"IsAdmin":        user.IsAdmin,
 		}
 
 		utils.AddUserGreetingToData(data, r)
