@@ -171,14 +171,14 @@ func HandleMakeAdmin(w http.ResponseWriter, r *http.Request) {
 			return
 	}
 
-	user, err := models.GetUserByID(userID)
+	currentUserID := UserIDFromRequest(r)
+	currentUser, err := models.GetUserByID(currentUserID)
 	if err != nil {
-		ui.Render(w, "admin_dashboard.html", map[string]interface{}{
-				"Error": "Failed to fetch user info",
-		})
-		return
-}
-
+			ui.Render(w, "admin_dashboard.html", map[string]interface{}{
+					"Error": "Failed to load user info: " + err.Error(),
+			})
+			return
+	}
 
 	// Reload data and show success
 	users, _ := models.GetAllUsers()
@@ -187,9 +187,10 @@ func HandleMakeAdmin(w http.ResponseWriter, r *http.Request) {
 			"Success":    "Admin status updated successfully",
 			"Users":      users,
 			"Categories": categories,
-			"UserID":          userID,
-			"IsAdmin":		user.IsAdmin,
-			"Username": 	user.Username,
-			"IsAdminPage": true,
+			"IsAuthenticated": IsAuthenticated(r),
+			"UserID":        currentUserID,
+			"IsAdmin":       currentUser.IsAdmin,
+			"Username":     currentUser.Username,
+			"IsAdminPage":  true,
 	})
 }
