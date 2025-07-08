@@ -2,6 +2,7 @@ package forum
 
 import (
 	"database/sql"
+	"fmt"
 	"literary-lions/internal/auth"
 	"literary-lions/internal/middleware"
 	"literary-lions/internal/models"
@@ -17,51 +18,55 @@ import (
 func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
 	categoryID, _ := strconv.Atoi(r.URL.Query().Get("category"))
 	filter := r.URL.Query().Get("filter")
+	sort := r.URL.Query().Get("sort")
 	
 	var userID int
 	var draftCount, trashCount int
-	if auth.IsAuthenticated(r) {
-		userID = auth.UserIDFromRequest(r)
-		var err error
-		draftCount, err = models.CountUserDrafts(userID)
-		if err != nil {
-			log.Printf("Failed to count drafts: %v", err)
-		}
-		trashCount, err = models.CountUserTrash(userID)
-		if err != nil {
-			log.Printf("Failed to count trash: %v", err)
-		}
+	isAuthenticated := auth.IsAuthenticated(r)
+	if isAuthenticated {
+					userID = auth.UserIDFromRequest(r)
+					var err error
+					draftCount, err = models.CountUserDrafts(userID)
+					if err != nil {
+									log.Printf("Failed to count drafts: %v", err)
+					}
+					trashCount, err = models.CountUserTrash(userID)
+					if err != nil {
+									log.Printf("Failed to count trash: %v", err)
+					}
 	}
 
 	categories, err := models.GetAllCategories()
 	if err != nil {
-		log.Printf("Failed to fetch categories: %v", err)
-		http.Error(w, "Failed to fetch categories", http.StatusInternalServerError)
-		return
+					log.Printf("Failed to fetch categories: %v", err)
+					http.Error(w, "Failed to fetch categories", http.StatusInternalServerError)
+					return
 	}
 
-	posts, err := models.GetPostsWithFilters(userID, categoryID, filter)
+	posts, err := models.GetPostsWithFilters(userID, categoryID, filter, sort)
 	if err != nil {
-		log.Printf("Failed to fetch posts: %v", err)
-		http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
-		return
+					log.Printf("Failed to fetch posts: %v", err)
+					http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
+					return
 	}
 
 	categoryMap := make(map[int]models.Category)
 	for _, cat := range categories {
-		categoryMap[cat.ID] = cat
+					categoryMap[cat.ID] = cat
 	}
 
 	data := map[string]interface{}{
-		"Title":          "All Posts",
-		"Posts":          posts,
-		"Categories":     categories,
-		"CategoryMap":    categoryMap,
-		"CurrentCategory": categoryID,
-		"CurrentFilter":   filter,
-		"IsAuthenticated": auth.IsAuthenticated(r),
-		"DraftCount":     draftCount,
-		"TrashCount":     trashCount,
+					"Title":           "All Posts",
+					"Posts":           posts,
+					"Categories":      categories,
+					"CategoryMap":     categoryMap,
+					"CurrentCategory": categoryID,
+					"CurrentFilter":   filter,
+					"CurrentSort":     sort,
+					"IsAuthenticated": auth.IsAuthenticated(r),
+					"UserID":          userID,
+					"DraftCount":      draftCount,
+					"TrashCount":      trashCount,
 	}
 
 	utils.AddUserGreetingToData(data, r)
@@ -85,6 +90,7 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 			"Categories":     categories,
 			"Title":          "Create New Post",
 			"IsAuthenticated": true,
+			"UserID":          userID,
 			"DraftCount":     draftCount,
 			"TrashCount":     trashCount,
 		}
@@ -197,13 +203,62 @@ func EditPostHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Render the updated post detail
 	post, _ := models.GetPostByID(postID)
-	comments := []map[string]interface{}{} // You should fetch actual comments here
+	comments, err := models.GetCommentsByPost(postID)
+	if err != nil {
+			log.Printf("Failed to fetch comments: %v", err)
+			comments = []models.Comment{} // Empty slice if error occurs
+	}
+
+	var commentData []map[string]interface{}
+	for _, c := range comments {
+			user, err := models.GetUserByID(c.UserID)
+			username := "unknown"
+			if err == nil {
+					username = user.Username
+			}
+
+			likes, dislikes, err := models.CountLikes("comment", c.ID)
+			if err != nil {
+					likes, dislikes = 0, 0
+			}
+
+			// Get user's like status for this comment
+			var userLikeStatus int
+			if userID != 0 {
+					likeStatus, err := models.GetUserLikeStatus("comment", c.ID, userID)
+					if err == nil {
+							if likeStatus {
+									userLikeStatus = 1
+							} else {
+									userLikeStatus = -1
+							}
+					}
+			}
+
+			commentData = append(commentData, map[string]interface{}{
+					"ID":             c.ID,
+					"Username":       username,
+					"Content":        c.Content,
+					"CreatedAt":      c.CreatedAt,
+					"Likes":         likes,
+					"Dislikes":      dislikes,
+					"UserID":        c.UserID,
+					"UserLikeStatus": userLikeStatus,
+			})
+	}
+
+	draftCount, _ := models.CountUserDrafts(userID)
+	trashCount, _ := models.CountUserTrash(userID)
+	categories, _ := models.GetAllCategories()
 
 	data := map[string]interface{}{
 		"Title":          post.Title,
 		"Post":          post,
-		"Comments":      comments,
+		"Comments":      commentData,
 		"IsAuthenticated": true,
+		"DraftCount":     draftCount,
+		"TrashCount":     trashCount,
+		"Categories": 		categories,
 		"IsOwner":       true,
 	}
 	utils.AddUserGreetingToData(data, r)
@@ -371,8 +426,8 @@ func RestorePostHandler(w http.ResponseWriter, r *http.Request) {
 			// Continue with trashCount = 0
 	}
 
-	// Get posts with trash filter
-	posts, err := models.GetPostsWithFilters(userID, 0, "trash")
+	// Get posts with trash filter and default sort
+	posts, err := models.GetPostsWithFilters(userID, 0, "trash", "latest")
 	if err != nil {
 			log.Printf("Failed to fetch posts: %v", err)
 			http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
@@ -397,6 +452,7 @@ func RestorePostHandler(w http.ResponseWriter, r *http.Request) {
 			"CategoryMap":    categoryMap,
 			"CurrentCategory": 0,
 			"CurrentFilter":  "trash",
+			"CurrentSort":    "latest",
 			"IsAuthenticated": true,
 			"Username":       username,
 			"TrashCount":     trashCount,
@@ -455,8 +511,8 @@ func DeletePermanentlyHandler(w http.ResponseWriter, r *http.Request) {
 			trashCount = 0
 	}
 
-	// Get posts with trash filter
-	posts, err := models.GetPostsWithFilters(userID, 0, "trash")
+	// Get posts with trash filter and default sort
+	posts, err := models.GetPostsWithFilters(userID, 0, "trash", "latest")
 	if err != nil {
 			log.Printf("Failed to fetch posts: %v", err)
 			http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
@@ -481,6 +537,7 @@ func DeletePermanentlyHandler(w http.ResponseWriter, r *http.Request) {
 			"CategoryMap":    categoryMap,
 			"CurrentCategory": 0,
 			"CurrentFilter":  "trash",
+			"CurrentSort":    "latest",
 			"IsAuthenticated": true,
 			"Username":       username,
 			"TrashCount":     trashCount,
@@ -493,5 +550,67 @@ func DeletePermanentlyHandler(w http.ResponseWriter, r *http.Request) {
 			data["DraftCount"] = draftCount
 	}
 
+	ui.Render(w, "post_list.html", data)
+}
+
+func SearchHandler(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query().Get("q")
+	if query == "" {
+			ListPostsHandler(w, r)
+			return
+	}
+
+	var userID int
+	var draftCount, trashCount int
+	isAuthenticated := auth.IsAuthenticated(r)
+	
+	if isAuthenticated {
+			userID = auth.UserIDFromRequest(r)
+			var err error
+			draftCount, err = models.CountUserDrafts(userID)
+			if err != nil {
+					log.Printf("Failed to count drafts: %v", err)
+			}
+			
+			trashCount, err = models.CountUserTrash(userID)
+			if err != nil {
+					log.Printf("Failed to count trash: %v", err)
+			}
+	}
+
+	posts, err := models.SearchPosts(query, userID)
+	if err != nil {
+			log.Printf("Search failed: %v", err)
+			http.Error(w, "Search failed", http.StatusInternalServerError)
+			return
+	}
+
+	categories, err := models.GetAllCategories()
+	if err != nil {
+			log.Printf("Failed to fetch categories: %v", err)
+			// Continue with empty categories
+	}
+
+	categoryMap := make(map[int]models.Category)
+	for _, cat := range categories {
+			categoryMap[cat.ID] = cat
+	}
+
+	data := map[string]interface{}{
+			"Title":           fmt.Sprintf("Search Results for '%s'", query),
+			"Posts":           posts,
+			"Categories":      categories,
+			"CategoryMap":     categoryMap,
+			"CurrentCategory": 0,
+			"CurrentFilter":   "",
+			"CurrentSort":     "latest",
+			"SearchQuery":     query,
+			"IsAuthenticated": isAuthenticated,
+			"UserID":          userID,
+			"DraftCount":      draftCount,
+			"TrashCount":      trashCount,
+	}
+
+	utils.AddUserGreetingToData(data, r)
 	ui.Render(w, "post_list.html", data)
 }

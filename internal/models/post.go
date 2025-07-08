@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"fmt"
 	"literary-lions/internal/db"
+	"log"
+	"strings"
 	"time"
 )
 
@@ -72,7 +74,7 @@ func DeletePost(postID, userID int) error {
     return err
 }
 
-func GetPostsWithFilters(userID, categoryID int, filter string) ([]Post, error) {
+func GetPostsWithFilters(userID, categoryID int, filter, sort string) ([]Post, error) {
     query := `
         SELECT 
             p.id, p.user_id, u.username, p.category_id, p.title, p.content, 
@@ -115,7 +117,17 @@ func GetPostsWithFilters(userID, categoryID int, filter string) ([]Post, error) 
         query += " AND p.status = 'published'"
     }
     
-    query += " ORDER BY p.created_at DESC"
+    // Add sorting with table prefixes
+    switch sort {
+    case "popular":
+        query += " ORDER BY like_count DESC, p.created_at DESC"
+    case "latest":
+        query += " ORDER BY p.created_at DESC"
+    case "oldest":
+        query += " ORDER BY p.created_at ASC"
+    default:
+        query += " ORDER BY p.created_at DESC" // Default to latest
+    }
     
     rows, err := db.DB.Query(query, args...)
     if err != nil {
@@ -226,4 +238,60 @@ func DeletePermanently(postID, userID int) error {
     }
 
     return nil
+}
+
+func SearchPosts(query string, userID int) ([]Post, error) {
+    query = strings.TrimSpace(query)
+    if query == "" {
+        return nil, fmt.Errorf("search query cannot be empty")
+    }
+
+    searchQuery := `
+        SELECT 
+            p.id, p.user_id, u.username, p.category_id, p.title, p.content, 
+            p.created_at, p.updated_at, p.status,
+            (SELECT COUNT(*) FROM likes WHERE target_type = 'post' AND target_id = p.id AND is_like = 1) as like_count,
+            (SELECT COUNT(*) FROM likes WHERE target_type = 'post' AND target_id = p.id AND is_like = 0) as dislike_count
+        FROM posts p
+        JOIN users u ON p.user_id = u.id
+        WHERE p.status = 'published'
+        AND (p.title LIKE ? OR p.content LIKE ?)
+        ORDER BY p.created_at DESC
+    `
+
+    searchTerm := "%" + query + "%"
+    rows, err := db.DB.Query(searchQuery, searchTerm, searchTerm)
+    if err != nil {
+        return nil, fmt.Errorf("failed to execute search query: %w", err)
+    }
+    defer func() {
+        if err := rows.Close(); err != nil {
+            log.Printf("failed to close rows: %v", err)
+        }
+    }()
+
+    var posts []Post
+    for rows.Next() {
+        var p Post
+        var updatedAt sql.NullTime
+        
+        if err := rows.Scan(
+            &p.ID, &p.UserID, &p.Username, &p.CategoryID, &p.Title, &p.Content,
+            &p.CreatedAt, &updatedAt, &p.Status, &p.LikeCount, &p.DislikeCount,
+        ); err != nil {
+            return nil, fmt.Errorf("failed to scan row: %w", err)
+        }
+        
+        if updatedAt.Valid {
+            p.UpdatedAt = &updatedAt.Time
+        }
+        
+        posts = append(posts, p)
+    }
+
+    if err := rows.Err(); err != nil {
+        return nil, fmt.Errorf("rows error: %w", err)
+    }
+
+    return posts, nil
 }

@@ -1,12 +1,17 @@
 {{ define "content" }}
-{{ if .Success }}<div class="success">{{ .Success }}</div>
+{{ if .Success }}
+<div class="alert alert-success"><span class="success-message">{{ .Success }}</span><a href="/posts/{{ .Post.ID }}"
+    class="cancel-icon">✖</a>
+</div>
 {{ end }}
 <div class="container">
   <article class="post">
     <h1>{{ .Post.Title }}</h1>
 
     <div class="post-meta">
-      <span>Posted by <a href="/profile">{{ .Post.Username }}</a></span>
+      <span>Posted by <a
+          href="{{if and .IsAuthenticated (eq .UserID .Post.UserID)}}/profile{{else}}/profile/{{.Post.UserID}}{{end}}">
+          {{.Post.Username}} </a></span>
       <span>on {{ .Post.CreatedAt.Format "Jan 2, 2006" }}</span>
       {{ if .Post.UpdatedAt }}
       <span>(updated {{ .Post.UpdatedAt.Format "Jan 2, 2006" }})</span>
@@ -54,7 +59,7 @@
       <input type="hidden" name="post_id" value="{{ .Post.ID }}">
       <div>
         <label for="comment_content">Add your comment:</label>
-        <textarea id="comment_content" name="content" rows="3" required placeholder="Share your thoughts..."></textarea>
+        <textarea id="comment_content" name="content" rows="6" required placeholder="Share your thoughts..."></textarea>
       </div>
       <button type="submit" class="button">Submit Comment</button>
     </form>
@@ -65,7 +70,8 @@
       {{ range .Comments }}
       <div class="comment">
         <div class="comment-header">
-          <a href=""><strong>@{{ .Username }}</strong></a>
+          <a href="{{if and $.IsAuthenticated (eq $.UserID .UserID)}}/profile{{else}}/profile/{{.UserID}}{{end}}">
+            @{{.Username}}</a>
           <span>{{ .CreatedAt.Format "Jan 2, 2006 15:04" }}</span>
         </div>
         <div class="comment-content">

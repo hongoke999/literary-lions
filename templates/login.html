@@ -1,18 +1,19 @@
 {{ define "content" }}
 <h2>Login</h2>
 {{ if .Error }}<div class="error">{{ .Error }}</div>{{ end }}
-{{ if .Success }}<div class="success">{{ .Success }}</div>{{ end }}
-<form method="POST" action="/login">
-  <div>
-    <label>Email:</label>
-    <input type="email" name="email" required>
-  </div>
-  <div>
-    <label>Password:</label>
-    <input type="password" name="password" required>
-  </div>
-  <button type="submit">Login</button>
-</form>
-<p>Don't have an account? <a href="/register">Register</a></p>
-<p>Don't remember your password? <a href="/forgot-password">Reset Password</a></p>
-{{ end }}
+{{ if .Success }}<div class="alert alert-success"><span class="success-message">{{ .Success }}</span><a href=""
+    class="cancel-icon">✖</a>{{ end }}
+  <form method="POST" action="/login">
+    <div>
+      <label>Email:</label>
+      <input type="email" name="email" required>
+    </div>
+    <div>
+      <label>Password:</label>
+      <input type="password" name="password" required>
+    </div>
+    <button type="submit">Login</button>
+  </form>
+  <p>Don't have an account? <a href="/register">Register</a></p>
+  <p>Don't remember your password? <a href="/forgot-password">Reset Password</a></p>
+  {{ end }}

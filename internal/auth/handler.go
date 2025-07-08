@@ -267,7 +267,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Get posts with no filters initially
-	posts, err := models.GetPostsWithFilters(user.ID, 0, "")
+	posts, err := models.GetPostsWithFilters(user.ID, 0, "", "latest")
 	if err != nil {
 			errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to load posts", err))
 			return
@@ -289,6 +289,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 			"IsAuthenticated": true,
 			"Success":         "Login successful! Welcome back, " + user.Username + "!",
 			"Username":        user.Username,
+			"UserID":          user.ID,
 			"DraftCount":      draftCount,
 			"TrashCount":      trashCount,
 	}
@@ -318,7 +319,7 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Get posts with no filters applied
-	posts, err := models.GetPostsWithFilters(0, 0, "")
+	posts, err := models.GetPostsWithFilters(0, 0, "", "latest")
 	if err != nil {
 			errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch posts", err))
 			return
@@ -348,7 +349,7 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func HomeHandler(w http.ResponseWriter, r *http.Request) {
-	posts, err := models.GetPostsWithFilters(0, 0, "") // No filters for home page
+	posts, err := models.GetPostsWithFilters(0, 0, "", "latest") // No filters for home page
 	if err != nil {
 			errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch posts", err))
 			return
