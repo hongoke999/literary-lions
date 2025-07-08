@@ -586,9 +586,7 @@ a:hover {
 
 /* filters */
 .filter-controls {
-  margin-bottom: 20px;
-  display: flex;
-  gap: 10px;
+  display: inline-block;
 }
 
 .filter-controls select {
@@ -621,12 +619,16 @@ a:hover {
 
 /* Add to styles.css */
 .search-container {
-  margin-bottom: 20px;
+  display: inline-block;
+  margin: 0px 10px 0px 0px;
+}
+
+.search-input {
+  width: 500px;
 }
 
 .search-form {
-  display: flex;
-  gap: 10px;
+  display: inline-block;
 }
 
 .search-form input[type='search'] {
