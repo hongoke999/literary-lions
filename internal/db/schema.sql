@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   user_id INTEGER NOT NULL,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   expires_at DATETIME NOT NULL DEFAULT (DATETIME(CURRENT_TIMESTAMP, '+7 days')),
+  secret_key TEXT NOT NULL DEFAULT 'temp-secret-key-please-change',
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
