@@ -8,17 +8,22 @@ import (
 	"literary-lions/internal/ui"
 	"log"
 	"net/http"
+	"os"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
 )
 
 var mailer = mail.NewMailer(
-	"localhost",  // SMTP host
-	1025,         // SMTP port
-	"",           // username (empty for MailHog)
-	"",           // password (empty for MailHog)
-	"no-reply@literarylions.dev", // from address
+	os.Getenv("SMTP_HOST"),
+	func() int {
+			port, _ := strconv.Atoi(os.Getenv("SMTP_PORT"))
+			return port
+	}(),
+	os.Getenv("SMTP_USER"),
+	os.Getenv("SMTP_PASS"),
+	os.Getenv("MAIL_FROM"),
 )
 
 func RegisterHandler(w http.ResponseWriter, r *http.Request) {

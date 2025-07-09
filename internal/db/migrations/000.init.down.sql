@@ -4,3 +4,5 @@ DROP TABLE IF EXISTS posts;
 DROP TABLE IF EXISTS categories;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS sessions;
+DROP TABLE IF EXISTS verification_tokens;
+DROP TABLE IF EXISTS password_reset_tokens;

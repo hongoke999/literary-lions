@@ -1,3 +1,0 @@
--- This is a data-only migration, so no down migration is needed
--- I'll just include a comment explaining this
--- Data migrations are typically not reversible

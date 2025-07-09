@@ -17,6 +17,11 @@ var DB *sql.DB
 
 // Connect and initialize DB
 func InitDB(path string) {
+    dbPath := os.Getenv("DB_PATH")
+    if dbPath == "" {
+        dbPath = "./literary-lions.db"
+    }
+
     var err error
     DB, err = sql.Open("sqlite3", path+"?_journal_mode=WAL&_foreign_keys=ON")
     if err != nil {
@@ -33,7 +38,6 @@ func InitDB(path string) {
     }
 
     createMigrationsTable()
-    ensureAdminUserExists()
 }
 
 // Track which migrations have been applied
@@ -115,7 +119,7 @@ func recordMigration(file string) {
     _, _ = DB.Exec("INSERT INTO migrations (filename) VALUES (?)", filepath.Base(file))
 }
 
-func ensureAdminUserExists() {
+func EnsureAdminUserExists() {
     // Get admin credentials from environment variables
     adminEmail := os.Getenv("ADMIN_EMAIL")
     adminUsername := os.Getenv("ADMIN_USERNAME")
@@ -123,10 +127,8 @@ func ensureAdminUserExists() {
 
     // If no env vars set, use defaults (only for development!)
     if adminEmail == "" || adminUsername == "" || adminPassword == "" {
-        log.Println("WARNING: Using default admin credentials - only for development!")
-        adminEmail = "admin@literary-lions.com"
-        adminUsername = "admin"
-        adminPassword = "admin123" 
+        log.Println("WARNING: Admin credentials not set in environment")
+        return
     }
 
     // Hash the password

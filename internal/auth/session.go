@@ -2,13 +2,15 @@ package auth
 
 import (
 	"literary-lions/internal/db"
+	"log"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/google/uuid"
 )
 
-const sessionDuration = 24 * time.Hour
+const defaultSessionDuration = 24 * time.Hour
 
 func UserIDFromRequest(r *http.Request) int {
     cookie, err := r.Cookie("session_token")
@@ -26,12 +28,26 @@ func UserIDFromRequest(r *http.Request) int {
 
 func CreateSession(userID int) string {
     token := generateToken()
+    
+    duration := defaultSessionDuration
+    if envDuration := os.Getenv("SESSION_DURATION"); envDuration != "" {
+        if d, err := time.ParseDuration(envDuration); err == nil {
+            duration = d
+        }
+    }
+
+    secret := os.Getenv("SESSION_SECRET")
+    if secret == "" {
+        log.Fatal("SESSION_SECRET environment variable not set")
+    }
+
     _, err := db.DB.Exec(`
-        INSERT INTO sessions (token, user_id, expires_at)
-        VALUES (?, ?, ?)`, 
-        token, userID, time.Now().Add(sessionDuration))
+        INSERT INTO sessions (token, user_id, expires_at, secret_key)
+        VALUES (?, ?, ?, ?)`, 
+        token, userID, time.Now().Add(duration), secret)
     if err != nil {
-        panic(err) // In production, handle this gracefully
+        log.Printf("Failed to create session: %v", err)
+        return ""
     }
     return token
 }

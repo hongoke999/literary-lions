@@ -1,3 +1,13 @@
 # SQLite WAL mode files
 *.db-wal
 *.db-shm
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Local development files
+*.db
+*.sqlite
+*.log

@@ -1,0 +1,50 @@
+services:
+  app:
+    build:
+      context: .
+      target: builder # If using multi-stage builds
+    ports:
+      - '${APP_PORT}:${APP_PORT}'
+    env_file:
+      - .env
+    environment:
+      - DB_PATH=/data/literary-lions.db
+    volumes:
+      - db_data:/data
+    depends_on:
+      mailhog:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:${APP_PORT}/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  db:
+    image: sqlite:latest
+    volumes:
+      - db_data:/data
+    environment:
+      - SQLITE_DATABASE=literary-lions.db
+    healthcheck:
+      test: ['CMD', 'sqlite3', '/data/literary-lions.db', 'SELECT 1']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  mailhog:
+    image: mailhog/mailhog
+    ports:
+      - '1025:1025'
+      - '8025:8025'
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:8025']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  db_data:

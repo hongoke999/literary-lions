@@ -22,7 +22,7 @@ func main() {
 	var (
 		migrate       = flag.Bool("migrate", false, "Run all pending DB migrations")
 		rollback      = flag.Bool("rollback", false, "Rollback the last applied migration")
-		dbPath        = flag.String("db", "internal/db/forum.db", "Path to SQLite database file")
+		dbPath        = flag.String("db", "internal/db/literary-lions.db", "Path to SQLite database file")
 		migrationsDir = flag.String("migrations", "internal/db/migrations", "Path to migration files")
 	)
 	flag.Parse()
@@ -33,6 +33,7 @@ func main() {
 	case *migrate:
 		fmt.Println("Running migrations...")
 		db.RunMigrations(*migrationsDir)
+		db.EnsureAdminUserExists()
 		return
 	case *rollback:
 		fmt.Println("Rolling back last migration...")
