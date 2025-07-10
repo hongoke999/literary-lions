@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+    "fmt"
 
 	_ "github.com/mattn/go-sqlite3"
 	"golang.org/x/crypto/bcrypt"
@@ -16,16 +17,22 @@ import (
 var DB *sql.DB
 
 // Connect and initialize DB
-func InitDB(path string) {
+func InitDB() error {
     dbPath := os.Getenv("DB_PATH")
     if dbPath == "" {
         dbPath = "./literary-lions.db"
     }
 
+    // Ensure directory exists
+    if err := os.MkdirAll(filepath.Dir(dbPath), 0755); err != nil {
+        return fmt.Errorf("failed to create database directory: %v", err)
+    }
+
+    // Open or create database file
     var err error
-    DB, err = sql.Open("sqlite3", path+"?_journal_mode=WAL&_foreign_keys=ON")
+    DB, err = sql.Open("sqlite3", dbPath+"?_journal_mode=WAL&_foreign_keys=ON")
     if err != nil {
-        log.Fatal("Failed to open DB:", err)
+        return fmt.Errorf("failed to open DB: %v", err)
     }
 
     // Set connection pool settings
@@ -33,15 +40,53 @@ func InitDB(path string) {
     DB.SetMaxIdleConns(25)
     DB.SetConnMaxLifetime(5 * time.Minute)
 
+    // Verify connection
     if err := DB.Ping(); err != nil {
-        log.Fatal("Ping failed:", err)
+        return fmt.Errorf("database ping failed: %v", err)
     }
 
-    createMigrationsTable()
+    if err := createMigrationsTable(); err != nil {
+        return fmt.Errorf("failed to create migrations table: %v", err)
+    }
+
+    if err := verifyTables(); err != nil {
+        log.Printf("Creating missing tables...")
+        return runInitialSchema()
+    }
+
+    return nil
+}
+
+func verifyTables() error {
+    // Check for one table from each major group to verify schema
+    _, err := DB.Exec("SELECT 1 FROM users LIMIT 1")
+    if err != nil {
+        return err
+    }
+    _, err = DB.Exec("SELECT 1 FROM posts LIMIT 1")
+    if err != nil {
+        return err
+    }
+    _, err = DB.Exec("SELECT 1 FROM sessions LIMIT 1")
+    return err
+}
+
+func runInitialSchema() error {
+    // Read the initial schema from your 000_init.up.sql file
+    content, err := os.ReadFile("migrations/000_init.up.sql")
+    if err != nil {
+        return fmt.Errorf("failed to read initial schema: %v", err)
+    }
+    
+    _, err = DB.Exec(string(content))
+    if err != nil {
+        return fmt.Errorf("failed to execute initial schema: %v", err)
+    }
+    return nil
 }
 
 // Track which migrations have been applied
-func createMigrationsTable() {
+func createMigrationsTable() error {
     _, err := DB.Exec(`
         CREATE TABLE IF NOT EXISTS migrations (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -50,18 +95,25 @@ func createMigrationsTable() {
         );
     `)
     if err != nil {
-        log.Fatal("Could not create migrations table:", err)
+        return fmt.Errorf("could not create migrations table: %v", err)
     }
+    return nil
 }
 
 // Apply all new migrations from folder
-func RunMigrations(dir string) {
+func RunMigrations(dir string) error {
     files, err := filepath.Glob(filepath.Join(dir, "*.up.sql"))
     if err != nil {
-        log.Fatal("Failed to read migration files:", err)
+        return fmt.Errorf("failed to read migration files: %v", err)
     }
 
     sort.Strings(files) // ensure in order
+
+    tx, err := DB.Begin()
+    if err != nil {
+        return fmt.Errorf("failed to begin transaction: %v", err)
+    }
+    defer tx.Rollback()
 
     for _, file := range files {
         if isApplied(file) {
@@ -71,17 +123,20 @@ func RunMigrations(dir string) {
         log.Printf("Applying migration: %s", filepath.Base(file))
         content, err := os.ReadFile(file)
         if err != nil {
-            log.Fatalf("Failed to read %s: %v", file, err)
+            return fmt.Errorf("failed to read %s: %v", file, err)
         }
 
-        if _, err := DB.Exec(string(content)); err != nil {
-            log.Fatalf("Failed to apply migration %s: %v", file, err)
+        if _, err := tx.Exec(string(content)); err != nil {
+            return fmt.Errorf("failed to apply migration %s: %v", file, err)
         }
 
-        recordMigration(file)
+        if err := recordMigration(tx, file); err != nil {
+            return fmt.Errorf("failed to record migration: %v", err)
+        }
     }
-}
 
+    return tx.Commit()
+}
 // Rollback the last applied migration
 func RollbackLastMigration(dir string) {
     row := DB.QueryRow("SELECT filename FROM migrations ORDER BY id DESC LIMIT 1")
@@ -115,8 +170,16 @@ func isApplied(file string) bool {
     return count > 0
 }
 
-func recordMigration(file string) {
-    _, _ = DB.Exec("INSERT INTO migrations (filename) VALUES (?)", filepath.Base(file))
+// Update this function to handle both cases
+func recordMigration(tx *sql.Tx, file string) error {
+	_, err := tx.Exec("INSERT INTO migrations (filename) VALUES (?)", filepath.Base(file))
+	return err
+}
+
+// Keep the original version for backward compatibility
+func recordMigrationSimple(file string) error {
+	_, err := DB.Exec("INSERT INTO migrations (filename) VALUES (?)", filepath.Base(file))
+	return err
 }
 
 func EnsureAdminUserExists() {
