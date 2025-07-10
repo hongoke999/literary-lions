@@ -10,21 +10,33 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
 )
 
-var mailer = mail.NewMailer(
-	os.Getenv("SMTP_HOST"),
-	func() int {
-			port, _ := strconv.Atoi(os.Getenv("SMTP_PORT"))
-			return port
-	}(),
-	os.Getenv("SMTP_USER"),
-	os.Getenv("SMTP_PASS"),
-	os.Getenv("MAIL_FROM"),
+var (
+	mailer     *mail.Mailer
+	mailerOnce sync.Once
 )
+
+func getMailer() *mail.Mailer {
+	mailerOnce.Do(func() {
+		mailer = mail.NewMailer(
+			os.Getenv("SMTP_HOST"),
+			func() int {
+				port, _ := strconv.Atoi(os.Getenv("SMTP_PORT"))
+				return port
+			}(),
+			os.Getenv("SMTP_USER"),
+			os.Getenv("SMTP_PASS"),
+			os.Getenv("MAIL_FROM"),
+		)
+	})
+	return mailer
+}
+
 
 func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
@@ -71,7 +83,7 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = mailer.SendVerificationEmail(email, username, token)
+	err = getMailer().SendVerificationEmail(email, username, token)
 	if err != nil {
 		log.Printf("Failed to send verification email: %v", err)
 	}
@@ -133,7 +145,7 @@ func ForgotPasswordHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = mailer.SendPasswordResetEmail(user.Email, user.Username, token)
+	err = getMailer().SendPasswordResetEmail(user.Email, user.Username, token)
 	if err != nil {
 		log.Printf("Failed to send password reset email: %v", err)
 	}
