@@ -1,17 +1,18 @@
+version: '3.8'
+
 services:
   app:
-    command: sh -c "./literary-lions --migrate && ./literary-lions"
     build: .
+    command: sh -c "./literary-lions --migrate && exec ./literary-lions"
     ports:
-      - "${APP_PORT}:${APP_PORT}"
+      - "8080:8080"  # Explicit port (avoid .env dependency for basic usage)
     environment:
       - DB_PATH=/app/data/literary-lions.db
-    env_file: 
+    env_file:
       - .env
     volumes:
-      - ./data:/app/data
-      - ./internal/db/migrations:/app/migrations  # Changed this line
-      - ./.env:/app/.env
+      - literary-lions-data:/app/data  # Named volume for cross-platform paths
+      - ./internal/db/migrations:/app/migrations:ro  # Read-only migrations
     restart: unless-stopped
     depends_on:
       mailhog:
@@ -28,3 +29,7 @@ services:
       timeout: 3s
       retries: 10
       start_period: 10s
+
+# Named volume for SQLite data (avoids path issues on Windows/macOS)
+volumes:
+  literary-lions-data:

@@ -1,41 +1,35 @@
-# Build Stage
-FROM golang:1.23.3 AS builder
+# Build Stage (uses Alpine for smaller size + compatibility)
+FROM golang:1.23.3-alpine AS builder
 
 WORKDIR /app
 
-# Enable CGO for SQLite
-ENV CGO_ENABLED=1
+# Install build dependencies (SQLite requires gcc)
+RUN apk add --no-cache gcc musl-dev
 
-# Install build dependencies
-RUN apt-get update && apt-get install -y gcc g++
-
-# Copy and download dependencies first (for caching)
+# Copy dependencies first (better caching)
 COPY go.mod go.sum ./
 RUN go mod download
 
-# Copy source code (including migrations)
+# Copy source code
 COPY . .
 
-# Verify migrations exist
-RUN ls -la /app/internal/db/migrations/
+# Verify critical directories exist
+RUN ls -la /app/templates/ && ls -la /app/internal/db/migrations/
 
-# Build
-RUN go build -o literary-lions ./cmd/main.go
+# Build statically linked binary (for Alpine)
+RUN CGO_ENABLED=1 GOOS=linux go build -ldflags '-extldflags "-static"' -o literary-lions ./cmd/main.go
 
-# Runtime Stage
-FROM debian:stable-slim
+# Runtime Stage (Alpine for cross-platform compatibility)
+FROM alpine:3.18
 
 WORKDIR /app
 
-# Install runtime dependencies
-RUN apt-get update && \
-    apt-get install -y sqlite3 ca-certificates && \
-    rm -rf /var/lib/apt/lists/*
+# Install runtime dependencies (SQLite)
+RUN apk add --no-cache sqlite ca-certificates && \
+    mkdir -p /app/data && \
+    chmod 777 /app/data
 
-# Create data directory
-RUN mkdir -p /app/data && chmod 777 /app/data
-
-# Copy binaries and assets
+# Copy artifacts from builder
 COPY --from=builder /app/literary-lions .
 COPY --from=builder /app/internal/db/migrations /app/migrations
 COPY --from=builder /app/static ./static
@@ -43,4 +37,5 @@ COPY --from=builder /app/templates ./templates
 
 EXPOSE 8080
 
+# Use `exec` form for better signal handling
 CMD ["./literary-lions"]
