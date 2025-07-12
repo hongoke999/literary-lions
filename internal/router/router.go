@@ -39,7 +39,7 @@ func RegisterRoutes(mux *http.ServeMux) {
 
 	mux.Handle("/profile", middleware.AuthMiddleware(http.HandlerFunc(forum.MyProfileHandler)))
 	mux.Handle("/profile/edit", middleware.AuthMiddleware(http.HandlerFunc(forum.EditProfileHandler)))
-	mux.Handle("/profile/update", middleware.AuthMiddleware(http.HandlerFunc(forum.UpdateProfileHandler)))
+	// mux.Handle("/profile/update", middleware.AuthMiddleware(http.HandlerFunc(forum.UpdateProfileHandler)))
 	
 	mux.Handle("/admin", middleware.AuthMiddleware(middleware.AdminMiddleware(http.HandlerFunc(auth.AdminDashboard))))
 	mux.Handle("/admin/user/delete", middleware.AuthMiddleware(middleware.AdminMiddleware(http.HandlerFunc(auth.HandleDeleteUser))))

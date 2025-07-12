@@ -7,6 +7,7 @@ import (
 	"literary-lions/internal/middleware"
 	"literary-lions/internal/models"
 	"literary-lions/internal/ui"
+	"literary-lions/internal/auth"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -261,7 +262,7 @@ func ViewProfileHandler(w http.ResponseWriter, r *http.Request) {
 
 // In forum/profile.go
 func renderProfilePage(w http.ResponseWriter, r *http.Request, profileUserID int, editMode bool, errorMsg, successMsg string) {
-	currentUserID := middleware.GetUserIDFromContext(r)
+	currentUserID := auth.UserIDFromRequest(r)
 	isOwner := currentUserID == profileUserID
 
 	// If trying to edit but not owner, redirect to view mode
