@@ -197,7 +197,7 @@ input, button {
 /* =======================
    Post Card
 ======================= */
-.post-card {
+.post-card-d {
     background: rgba(0, 0, 0, 0);
     border: 1px transparent;
     padding: 4px 16px 8px 16px;
@@ -212,7 +212,7 @@ input, button {
 
 
 /* ==== Post Meta (Top Row) ==== */
-.post-meta {
+.post-meta-d {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -221,7 +221,7 @@ input, button {
   margin-bottom: 4px;
 }
 
-.post-user-info {
+.post-user-info-d {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -229,10 +229,11 @@ input, button {
   font-size: 12px;
 }
 
-.user-avatar {
+.user-avatar-d {
   height: 24px;
   width: 24px;
   border-radius: 9999px;
+  border: 1px solid rgb(24, 28, 31);
 }
 
 .username {

@@ -27,9 +27,9 @@ func CreateUser(email, username, passwordHash string) error {
 	defer tx.Rollback()
 
 	_, err = tx.Exec(
-			`INSERT INTO users (email, username, password_hash, is_verified, created_at) 
-			 VALUES (?, ?, ?, ?, ?)`,
-			email, username, passwordHash, false, time.Now()) 
+			`INSERT INTO users (email, username, password_hash, is_verified, created_at, bio, avatar_url) 
+			 VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			email, username, passwordHash, false, time.Now(), " ", "/static/uploads/account.png") 
 	if err != nil {
 			return fmt.Errorf("failed to create user: %w", err)
 	}
@@ -207,6 +207,7 @@ func GetRecentUserComments(userID, limit int) ([]Comment, error) {
 
 
 func GetProfilePosts(userID int, view, sort string) ([]Post, error) { 
+	user, _ := GetUserByID(userID)
 	query := `
 		SELECT 
 			p.id, p.user_id, u.username, p.category_id, c.name, p.title, p.content, 
@@ -258,6 +259,7 @@ func GetProfilePosts(userID int, view, sort string) ([]Post, error) {
 		if updatedAt.Valid {
 			p.UpdatedAt = &updatedAt.Time
 		}
+		p.AuthorAvatar = user.AvatarURL
 		posts = append(posts, p)
 	}
 	if err := rows.Err(); err != nil {
