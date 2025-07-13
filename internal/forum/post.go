@@ -2,6 +2,7 @@ package forum
 
 import (
 	"database/sql"
+	"fmt"
 	"literary-lions/internal/auth"
 	"literary-lions/internal/models"
 	"literary-lions/internal/ui"
@@ -11,7 +12,6 @@ import (
 	"net/http"
 	"strconv"
     "strings"
-	"fmt"
 )
 
 // GET /posts
@@ -33,7 +33,7 @@ func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
 	// Build map for lookup by ID
 	categoryMap := make(map[int]models.Category)
 	for _, cat := range categories {
-		categoryMap[cat.ID] = cat
+			categoryMap[cat.ID] = cat
 	}
 
 	// Get posts with filter

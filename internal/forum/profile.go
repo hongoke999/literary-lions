@@ -3,15 +3,16 @@ package forum
 import (
 	"fmt"
 	"io"
-	"literary-lions/internal/auth"
 	"literary-lions/internal/db"
 	"literary-lions/internal/models"
 	"literary-lions/internal/ui"
 	"literary-lions/internal/errors"
 	"literary-lions/internal/contextutil"
+	"literary-lions/internal/auth"
 	"net/http"
 	"os"
 	"path/filepath"
+
 )
 
 
@@ -216,35 +217,85 @@ func renderProfilePage(w http.ResponseWriter, userID int, editMode bool, errorMs
 	user, err := models.GetUserByID(userID)
 	if err != nil {
 			ui.Render(w, "error.html", map[string]interface{}{
-					"Error": "Failed to fetch user data: " + err.Error(),
-					"IsAuthenticated": true,
+					"Error":          "Failed to fetch user data",
+					"IsAuthenticated": currentUserID != 0,
 			})
 			return
 	}
 
-	// Get all profile data (same as before)
-	postCount, _ := models.CountUserPosts(userID)
-	commentCount, _ := models.CountUserComments(userID)
-	likesReceived, _ := models.CountUserReceivedLikes(userID)
-	recentPosts, _ := models.GetRecentUserPosts(userID, 5)
-	recentComments, _ := models.GetRecentUserComments(userID, 5)
-	draftCount, _ := models.CountUserDrafts(userID)
-	trashCount, _ := models.CountUserTrash(userID)
+	// Get user stats
+	postCount, err := models.CountUserPosts(profileUserID)
+	if err != nil {
+			ui.Render(w, "error.html", map[string]interface{}{
+					"Error":          "Failed to fetch post count",
+					"IsAuthenticated": currentUserID != 0,
+			})
+			return
+	}
+
+	commentCount, err := models.CountUserComments(profileUserID)
+	if err != nil {
+			ui.Render(w, "error.html", map[string]interface{}{
+					"Error":          "Failed to fetch comment count",
+					"IsAuthenticated": currentUserID != 0,
+			})
+			return
+	}
+
+	likesReceived, err := models.CountUserReceivedLikes(profileUserID)
+	if err != nil {
+			ui.Render(w, "error.html", map[string]interface{}{
+					"Error":          "Failed to fetch likes count",
+					"IsAuthenticated": currentUserID != 0,
+			})
+			return
+	}
+
+	// Get recent posts
+	recentPosts, err := models.GetRecentUserPosts(profileUserID, 5)
+	if err != nil {
+			ui.Render(w, "error.html", map[string]interface{}{
+					"Error":          "Failed to fetch recent posts",
+					"IsAuthenticated": currentUserID != 0,
+			})
+			return
+	}
+
+	// Get recent comments
+	recentComments, err := models.GetRecentUserComments(profileUserID, 5)
+	if err != nil {
+			ui.Render(w, "error.html", map[string]interface{}{
+					"Error":          "Failed to fetch recent comments",
+					"IsAuthenticated": currentUserID != 0,
+			})
+			return
+	}
+
+	// Get draft and trash counts (only for owner)
+	var draftCount, trashCount int
+	if isOwner {
+			draftCount, _ = models.CountUserDrafts(profileUserID)
+			trashCount, _ = models.CountUserTrash(profileUserID)
+	}
+
+	stats := map[string]interface{}{
+			"PostCount":      postCount,
+			"CommentCount":   commentCount,
+			"LikesReceived":  likesReceived,
+	}
 
 	data := map[string]interface{}{
 			"Title":          "User Profile",
 			"User":           user,
-			"Stats": map[string]interface{}{
-					"PostCount":      postCount,
-					"CommentCount":   commentCount,
-					"LikesReceived":  likesReceived,
-			},
+			"Stats":          stats,
 			"RecentPosts":    recentPosts,
 			"RecentComments": recentComments,
-			"IsAuthenticated": true,
+			"IsAuthenticated": currentUserID != 0,
 			"DraftCount":     draftCount,
 			"TrashCount":     trashCount,
 			"EditMode":       editMode,
+			"IsProfilePage":  true,
+			"IsOwner":        isOwner,
 	}
 
 	if errorMsg != "" {

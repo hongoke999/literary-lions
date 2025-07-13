@@ -42,27 +42,34 @@ func CreateUser(email, username, passwordHash string) error {
 
 func GetUserByEmail(email string) (*User, error) {
 	row := db.DB.QueryRow(
-		`SELECT id, email, username, password_hash, is_verified, created_at, bio, avatar_url 
-		 FROM users 
-		 WHERE email = ?`, 
-		email)
+			`SELECT id, email, username, password_hash, is_verified, created_at, bio, avatar_url, is_admin 
+				FROM users 
+				WHERE email = ?`, 
+			email)
 
 	var u User
+	var bio, avatarURL sql.NullString // Use NullString for nullable fields
+
 	err := row.Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash, &u.IsVerified, 
-			&u.CreatedAt, &u.Bio, &u.AvatarURL)
+					&u.CreatedAt, &bio, &avatarURL, &u.IsAdmin)
 	if err != nil {
 			if err == sql.ErrNoRows {
 					return nil, fmt.Errorf("user not found")
 			}
 			return nil, fmt.Errorf("database error: %w", err)
 	}
+
+	// Convert NullString to regular string
+	u.Bio = bio.String
+	u.AvatarURL = avatarURL.String
+
 	return &u, nil
 }
 
 func GetUserByID(id int) (*User, error) {
 	row := db.DB.QueryRow(`
 			SELECT id, email, username, password_hash, is_verified, 
-						 created_at, bio, avatar_url 
+						 created_at, bio, avatar_url, is_admin 
 			FROM users 
 			WHERE id = ?`, 
 			id)
@@ -71,7 +78,7 @@ func GetUserByID(id int) (*User, error) {
 	var bio, avatarURL sql.NullString // Use NullString for nullable fields
 	
 	err := row.Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash, &u.IsVerified,
-			&u.CreatedAt, &bio, &avatarURL)
+			&u.CreatedAt, &bio, &avatarURL, &u.IsAdmin)
 	if err != nil {
 			if err == sql.ErrNoRows {
 					return nil, fmt.Errorf("user not found")

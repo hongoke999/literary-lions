@@ -44,3 +44,4 @@ func DeleteCategory(categoryID int) error {
 	}
 	return nil
 }
+

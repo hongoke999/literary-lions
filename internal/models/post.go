@@ -4,9 +4,10 @@ import (
 	"database/sql"
 	"fmt"
 	"literary-lions/internal/db"
+	"log"
+	"strings"
 	"time"
-    "strings"
-    "log"
+
 )
 
 type Post struct {

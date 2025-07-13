@@ -114,17 +114,6 @@ func recordMigration(file string) {
     _, _ = DB.Exec("INSERT INTO migrations (filename) VALUES (?)", filepath.Base(file))
 }
 
-
-
-
-
-/*
-	Database Connection Initialization
-	Loading Schema
-	Provide Global Access to DB
-	Database Cleanup
-*/
-
 func ensureAdminUserExists() {
     // Get admin credentials from environment variables
     adminEmail := os.Getenv("ADMIN_EMAIL")

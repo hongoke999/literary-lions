@@ -10,9 +10,16 @@ import (
 	"log"
 	"net/http"
 	"literary-lions/internal/ui"
+
+	"github.com/joho/godotenv"
 )
 
 func main() {
+	err := godotenv.Load()
+	if err != nil {
+			log.Println("Warning: No .env file found - using defaults")
+	}
+
 	var (
 		migrate       = flag.Bool("migrate", false, "Run all pending DB migrations")
 		rollback      = flag.Bool("rollback", false, "Rollback the last applied migration")
