@@ -6,6 +6,7 @@ body {
     padding: 0;
     font-family: sans-serif;
     background-color: rgb(14, 17, 19);
+    position: relative;
 }
 
 a {
@@ -169,6 +170,97 @@ input, button {
 
 .post-options:hover svg {
     fill: white;
+}
+
+
+/* =======================
+   Dropdown (Header Menu)
+======================= */
+.dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.dropdown-content {
+  display: none;
+  position: absolute;
+  width: 224px;
+  right: 0;
+  top: 100%;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  background-color: rgb(24, 28, 31); /* one shade lighter than base page bg */
+  border-radius: 8px;
+  z-index: 100;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  padding-left: 0;
+}
+
+/* Dropdown list item wrapper */
+.dropdown-content li {
+  list-style: none;
+  padding: 0 !important; /* we'll apply spacing inside the <a> */
+}
+
+/* Clickable link inside dropdown */
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start; /* <- this is what you need */
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 8px 16px;
+  font-size: 14px;
+  color: rgb(219, 228, 233);
+  text-decoration: none;
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+/* Hover state */
+.dropdown-item:hover {
+  color: rgb(255, 255, 255);
+}
+
+/* Active/focus state (keyboard/tab/click) */
+.dropdown-item:focus,
+.dropdown-item:active {
+  background-color: rgb(51, 61, 66); /* even lighter bg */
+  color: white;
+}
+
+/* Show dropdown when container is hovered or focused */
+.dropdown:focus-within .dropdown-content,
+.dropdown:hover .dropdown-content {
+  display: block;
+}
+
+.dropdown-content-c {
+  display: none;
+  position: absolute;
+ 
+  right: 0;
+  top: 100%;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  background-color: rgb(24, 28, 31); /* one shade lighter than base page bg */
+  border-radius: 8px;
+  z-index: 100;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  padding-left: 0;
+}
+
+/* Dropdown list item wrapper */
+.dropdown-content-c li {
+  list-style: none;
+  padding: 0 !important; /* we'll apply spacing inside the <a> */
+}
+
+/* Show dropdown when container is hovered or focused */
+.dropdown:focus-within .dropdown-content-c,
+.dropdown:hover .dropdown-content-c {
+  display: block;
 }
 
 
@@ -437,6 +529,14 @@ input, button {
     display: none;
 }
 
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.2); /* ← your suggestion works great */
+  z-index: 99; /* behind the modal-content */
+}
+
+
 .modal {
     display: none;
     position: fixed;
@@ -444,40 +544,52 @@ input, button {
     background: rgba(0, 0, 0, 0.5);
     justify-content: center;
     align-items: center;
-    z-index: 1000;
+    
 }
 
 .modal-content {
-    background-color: rgb(24, 28, 31);
+    background-color: rgb(24, 28, 31) !important;
     border-radius: 16px;
     box-shadow: 0 2px 10px rgba(0,0,0,0.2);
     display: flex;
     flex-direction: column;
-    gap: 1em;
-    width: 528px;
-    height: 664px;
+    gap: 1em !important;
+    width: 448px !important;
+    height: 500px;
     position: relative;
+    box-sizing: border-box;
+    z-index: 1000;
 }
 
-#login-toggle:checked ~ #login-modal,
-#register-toggle:checked ~ #register-modal {
-    display: flex;
+#login-toggle:checked ~ .login-modal,
+#register-toggle:checked ~ .register-modal,
+#register-success-toggle:checked ~ .register-success-modal {
+  display: flex;
+}
+
+#none-toggle:checked ~ .modal {
+  display: none;
+}
+
+
+.modal-title {
+  margin-bottom: 1em;
 }
 
 .close-wrapper {
-  width: 480px;
-  height: 32px;
-  padding: 24px 24px 8px 24px;
+  width: 384px;
+  height: 0;
+  padding: 0;
   position: relative;
 }
 
 .close-btn {
   position: absolute;
-  top: 24px;
-  right: 24px;
+  top: 8px !important;
+  right: -48px !important;
   font-size: 1.5em;
   font-weight: bold;
-  color: white;
+  color: white !important;
   background-color: rgb(42, 50, 54);
   cursor: pointer;
   user-select: none;
@@ -488,6 +600,7 @@ input, button {
   display: flex;
   justify-content: center;
   align-items: center;
+  z-index: 1001;
 }
 
 .close-btn:hover {
@@ -495,13 +608,18 @@ input, button {
   color: white;
 }
 
+.close-btn:active {
+  background-color: rgb(61, 71, 76);
+}
+
+
 .body-wrapper {
- padding: 80px 80px 24px 80px;
+ padding: 24px;
    color:  rgb(183, 202, 212);
    height: 100%;
    display: flex;
    flex-direction: column;
-
+  gap: 24px;
 }
 
 .body-wrapper h1 {
@@ -517,15 +635,25 @@ input, button {
 }
 
 .user-wrapper {
-  width: 368;
+  width: 100%;
+  max-width: 368px;
   border-radius: 20px;
   display: flex;
   flex-direction: column;
   gap: 20px;
   align-items: start;
+  margin: 0 auto;
+  justify-content: space-between;
 }
 
-.user-wrapper input {
+.input-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+.input-wrapper input {
   height: 56px;
   width: 100%;
   box-sizing: border-box;
@@ -537,7 +665,7 @@ input, button {
   font-size: 14px;
 }
 
-.user-wrapper input::placeholder {
+.input-wrapper input::placeholder {
     color:  rgb(139, 162, 173);
      font-size: 14px;
 }
@@ -547,20 +675,30 @@ input, button {
 .modal-title {
     text-align: center;
     font-size: 1.5em;
-    margin: 0;
 }
 
 
 .login-links,
 .login-switch {
-    text-align: center;
+  justify-content: left;
+    text-align: left;
     font-size: 14px;
+  display: flex;
+}
 
+.switch-link {
+    color: rgb(100, 142, 252) !important;
+    cursor: pointer;
+    text-decoration: none !important;
+}
+
+.switch-link:hover {
+  color: rgb(144, 169, 253) !important;
 }
 
 .login-links a,
 .login-switch a {
-    text-align: center;
+    text-align: left;
     font-size: 14px;
     color: rgb(100, 142, 252);
 }
@@ -571,7 +709,6 @@ input, button {
 }
 
 .submit-wrapper {
-  height: 100%;
   width: 100%;
   display: flex;
   padding-top: 40px;
@@ -633,4 +770,50 @@ align-items: center;
 .create-post:active {
       background-image: linear-gradient(rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.15)),
                     linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0));
+}
+
+/* =======================
+  flash message
+======================= */
+
+
+.flash-close-toggle:checked + .flash {
+  display: none;
+}
+
+.flash {
+  position: absolute;
+  padding: 12px 16px;
+  margin: 1rem auto;
+  width: 90%;
+  max-width: 700px;
+  border-radius: 8px;
+  font-weight: bold;
+  text-align: center;
+  cursor: pointer;
+  opacity: 0.95;
+  animation: fadeOut 5s ease-out forwards;
+  z-index: 1002;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* Success (muted green) */
+.flash-success {
+  background-color: rgba(72, 187, 120, 0.95); /* muted green */
+  color: #073b1d;
+}
+
+/* Error (muted red) */
+.flash-error {
+  background-color: rgba(217, 83, 79, 0.95); /* muted red */
+  color: #3b0d0c;
+}
+
+/* Fade animation */
+@keyframes fadeOut {
+  0%   { opacity: 0.95; }
+  80%  { opacity: 0.95; }
+  100% { opacity: 0; display: none; }
 }

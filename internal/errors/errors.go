@@ -33,7 +33,8 @@ func HandleError(w http.ResponseWriter, err error) {
 
 	log.Printf("Error: %v (Status: %d)", httpErr.Err, httpErr.Code)
 	w.WriteHeader(httpErr.Code)
-	ui.Render(w, "error.html", map[string]interface{}{
+	ui.Render(w, "error", map[string]interface{}{
+		"Title":	"Error",
 		"Code":    httpErr.Code,
 		"Message": httpErr.Message,
 	})

@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"literary-lions/internal/contextutil"
 	"literary-lions/internal/db"
 	"literary-lions/internal/errors"
 	"literary-lions/internal/mail"
@@ -22,22 +23,52 @@ var mailer = mail.NewMailer(
 )
 
 func RegisterHandler(w http.ResponseWriter, r *http.Request) {
+	r.ParseForm()
+	layout := "index"
+	if r.URL.Path == "/register" || r.FormValue("layout") == "login" {
+		layout = "login"
+	}
+
+	data := map[string]interface{}{
+		"Title":             "Register",
+		"ShowRegisterModal": true,
+	}
+
+	if layout == "login" {
+		data["DontShowCloseButton"] = true
+	}
+
+	flashMsg, flashType := contextutil.GetFlashFromContext(r)
+	if flashMsg != "" {
+		data["Flash"] = flashMsg
+		data["FlashType"] = flashType
+	}
+	if layout == "login" {
+		data["Layout"] = "login"
+	}
+
 	if r.Method == http.MethodGet {
-		ui.Render(w, "register.html", nil)
+		ui.Render(w, layout, data)
 		return
 	}
 
 	email := r.FormValue("email")
 	username := r.FormValue("username")
 	password := r.FormValue("password")
+	data["Email"] = email
+	data["username"] = username
 
 	if email == "" || username == "" || password == "" {
-		ui.Render(w, "register.html", map[string]string{"Error": "All fields are required"})
+		data["Flash"] = "All fields are required"
+		data["FlashType"] = "error"
+		ui.Render(w, layout, data)
 		return
 	}
 
 	if userExists(email, username) {
-		ui.Render(w, "register.html", map[string]string{"Error": "Email or username already exists"})
+		data["Flash"] = "Email or username already exists"
+		data["FlashType"] = "error"
+		ui.Render(w, layout, data)
 		return
 	}
 
@@ -47,8 +78,7 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = models.CreateUser(email, username, hash)
-	if err != nil {
+	if err := models.CreateUser(email, username, hash); err != nil {
 		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Registration failed", err))
 		return
 	}
@@ -60,22 +90,21 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	token := uuid.NewString()
-	err = models.CreateVerificationToken(user.ID, token)
-	if err != nil {
+	if err := models.CreateVerificationToken(user.ID, token); err != nil {
 		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to create verification token", err))
 		return
 	}
 
-	err = mailer.SendVerificationEmail(email, username, token)
-	if err != nil {
+	if err := mailer.SendVerificationEmail(email, username, token); err != nil {
 		log.Printf("Failed to send verification email: %v", err)
 	}
 
-	ui.Render(w, "register_success.html", map[string]interface{}{
-		"Success":         "Registration successful! Please check your email to verify your account.",
-		"IsAuthenticated": false,
-	})
+	SetFlashMessage(w, "Registration successful! Please check your email to verify your account.", "success")
+	http.Redirect(w, r, "/login?justRegistered=1", http.StatusSeeOther)
+
 }
+
+
 
 func VerifyEmailHandler(w http.ResponseWriter, r *http.Request) {
 	token := r.URL.Query().Get("token")
@@ -90,34 +119,48 @@ func VerifyEmailHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, err := models.GetUserByID(userID)
+	// ✅ Update user to mark as verified
+	_, err = db.DB.Exec("UPDATE users SET is_verified = 1 WHERE id = ?", userID)
 	if err != nil {
-		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Error verifying account", err))
+		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to verify account", err))
 		return
 	}
 
-	ui.Render(w, "verification_success.html", map[string]interface{}{
-		"Success":         "Email verified successfully! You can now log in.",
-		"Username":        user.Username,
-		"IsAuthenticated": false,
-	})
+	SetFlashMessage(w, "Email verified successfully! You can now log in.", "success")
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
 
+
+
 func ForgotPasswordHandler(w http.ResponseWriter, r *http.Request) {
+	data := map[string]interface{}{
+		"Title": "Forgot Password",
+	}
+
+	// Inject flash for GET or errors
+	flashMsg, flashType := contextutil.GetFlashFromContext(r)
+	if flashMsg != "" {
+		data["Flash"] = flashMsg
+		data["FlashType"] = flashType
+	}
+
 	if r.Method == http.MethodGet {
-		ui.Render(w, "forgot_password.html", nil)
+		ui.Render(w, "forgot_password", data)
 		return
 	}
 
 	email := r.FormValue("email")
 	if email == "" {
-		ui.Render(w, "forgot_password.html", map[string]string{"Error": "Email is required"})
+		SetFlashMessage(w, "Email is required", "error")
+		http.Redirect(w, r, "/forgot-password", http.StatusSeeOther)
 		return
 	}
 
 	user, err := models.GetUserByEmail(email)
 	if err != nil {
-		ui.Render(w, "forgot_password_success.html", nil)
+		// Still redirect with success message — don't leak account existence
+		SetFlashMessage(w, "If an account with that email exists, a password reset link has been sent.", "success")
+		http.Redirect(w, r, "/forgot-password", http.StatusSeeOther)
 		return
 	}
 
@@ -133,39 +176,51 @@ func ForgotPasswordHandler(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Failed to send password reset email: %v", err)
 	}
 
-	ui.Render(w, "forgot_password_success.html", nil)
+	SetFlashMessage(w, "If an account with that email exists, a password reset link has been sent.", "success")
+	http.Redirect(w, r, "/forgot-password", http.StatusSeeOther)
 }
+
 
 func ResetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	token := r.URL.Query().Get("token")
-	
+
+	data := map[string]interface{}{
+		"Title": "Reset Password",
+		"Token": token,
+	}
+
+	// Flash for GET render (e.g., coming from redirect)
+	flashMsg, flashType := contextutil.GetFlashFromContext(r)
+	if flashMsg != "" {
+		data["Flash"] = flashMsg
+		data["FlashType"] = flashType
+	}
+
+	// Show form
 	if r.Method == http.MethodGet {
 		if token == "" {
 			errors.HandleError(w, errors.NewHTTPError(http.StatusBadRequest, "Reset token is required", nil))
 			return
 		}
-		
-		ui.Render(w, "reset_password.html", map[string]interface{}{"Token": token})
+		ui.Render(w, "reset_password", data)
 		return
 	}
 
+	// POST form handling
 	newPassword := r.FormValue("password")
 	confirmPassword := r.FormValue("confirm_password")
 	token = r.FormValue("token")
+	data["Token"] = token
 
 	if newPassword == "" || confirmPassword == "" {
-		ui.Render(w, "reset_password.html", map[string]interface{}{
-			"Token": token,
-			"Error": "Both password fields are required",
-		})
+		SetFlashMessage(w, "Both password fields are required", "error")
+		http.Redirect(w, r, "/reset-password", http.StatusSeeOther)
 		return
 	}
 
 	if newPassword != confirmPassword {
-		ui.Render(w, "reset_password.html", map[string]interface{}{
-			"Token": token,
-			"Error": "Passwords do not match",
-		})
+		SetFlashMessage(w, "Passwords do not match", "error")
+		http.Redirect(w, r, "/reset-password", http.StatusSeeOther)
 		return
 	}
 
@@ -187,180 +242,163 @@ func ResetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ui.Render(w, "reset_password_success.html", nil)
+	SetFlashMessage(w, "Your password has been reset. You can now log in.", "success")
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
 
+
 func LoginHandler(w http.ResponseWriter, r *http.Request) {
+	r.ParseForm()
+	
+	layout := "index"
+	if r.URL.Path == "/login" || r.FormValue("layout") == "login" {
+		layout = "login"
+	}
+	data := make(map[string]interface{})
+
+	if r.URL.Query().Get("justRegistered") == "1" {
+		data["Title"] = "Registration Successful"
+		data["ShowSuccessModal"] = true
+		
+	} else {
+		data["Title"] = "Login"
+		data["ShowLoginModal"] = true
+	}
+	
+
+
+	if layout == "login" {
+		data["Layout"] = "login"
+		data["DontShowCloseButton"] = true
+	}
+
+	// Inject flash from redirect if present
+	flashMsg, flashType := contextutil.GetFlashFromContext(r)
+	if flashMsg != "" {
+		data["Flash"] = flashMsg
+		data["FlashType"] = flashType
+	}
 	if r.Method == http.MethodGet {
-			ui.Render(w, "login.html", map[string]interface{}{
-					"IsAuthenticated": IsAuthenticated(r),
-			})
-			return
+		ui.Render(w, layout, data)
+		return
 	}
 
 	email := r.FormValue("email")
 	password := r.FormValue("password")
+	data["Email"] = email
 
 	if email == "" || password == "" {
-			ui.Render(w, "login.html", map[string]interface{}{
-					"Error":           "Email and password are required",
-					"IsAuthenticated": false,
-			})
-			return
+		data["Flash"] = "Email and password are required"
+		data["FlashType"] = "error"
+		ui.Render(w, layout, data)
+		return
 	}
 
 	user, err := models.GetUserByEmail(email)
-	if err != nil {
-			ui.Render(w, "login.html", map[string]interface{}{
-					"Error":           "Invalid credentials",
-					"IsAuthenticated": false,
-					"Email":           email,
-			})
-			return
-	}
-
-	if !CheckPasswordHash(password, user.PasswordHash) {
-			ui.Render(w, "login.html", map[string]interface{}{
-					"Error":           "Invalid credentials",
-					"IsAuthenticated": false,
-					"Email":           email,
-			})
-			return
+	if err != nil || !CheckPasswordHash(password, user.PasswordHash) {
+		data["Flash"] = "Invalid credentials"
+		data["FlashType"] = "error"
+		ui.Render(w, layout, data)
+		return
 	}
 
 	if !user.IsVerified {
-			ui.Render(w, "login.html", map[string]interface{}{
-					"Error":           "Please verify your email before logging in",
-					"IsAuthenticated": false,
-					"Email":           email,
-			})
-			return
+		data["Flash"] = "Please verify your email before logging in"
+		data["FlashType"] = "error"
+		ui.Render(w, layout, data)
+		return
 	}
 
+	// ✅ Create session and set cookie
 	sessionToken := CreateSession(user.ID)
 	http.SetCookie(w, &http.Cookie{
-			Name:     "session_token",
-			Value:    sessionToken,
-			Path:     "/",
-			HttpOnly: true,
-			Secure:   false,
-			Expires:  time.Now().Add(24 * time.Hour),
+		Name:     "session_token",
+		Value:    sessionToken,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   false,
+		Expires:  time.Now().Add(24 * time.Hour),
 	})
 
-	// Get draft and trash counts
-	draftCount, err := models.CountUserDrafts(user.ID)
-	if err != nil {
-		log.Printf("Failed to count drafts: %v", err)
-		// Continue with draftCount = 0
-	}
-	trashCount, err := models.CountUserTrash(user.ID)
-	if err != nil {
-		log.Printf("Failed to count trash: %v", err)
-		// Continue with trashCount = 0
-	}
-
-	// Get all categories for the filter dropdown
-	categories, err := models.GetAllCategories()
-	if err != nil {
-			errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch categories", err))
-			return
-	}
-
-	// Get posts with no filters initially
-	posts, err := models.GetPostsWithFilters(user.ID, 0, "")
-	if err != nil {
-			errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to load posts", err))
-			return
-	}
-
-	// Create a category map for easy lookup
-	categoryMap := make(map[int]models.Category)
-	for _, cat := range categories {
-			categoryMap[cat.ID] = cat
-	}
-
-	data := map[string]interface{}{
-			"Title":           "All Posts",
-			"Posts":           posts,
-			"Categories":      categories,
-			"CategoryMap":     categoryMap,
-			"CurrentCategory": 0,
-			"CurrentFilter":   "",
-			"IsAuthenticated": true,
-			"Success":         "Login successful! Welcome back, " + user.Username + "!",
-			"Username":        user.Username,
-			"DraftCount":      draftCount,
-			"TrashCount":      trashCount,
-	}
-
-	ui.Render(w, "post_list.html", data)
+	// ✅ Set success flash and redirect to home
+	SetFlashMessage(w, "Login successful! Welcome back, " + user.Username + "!", "success")
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
+
+
 
 func LogoutHandler(w http.ResponseWriter, r *http.Request) {
-	// Clear the session cookie
+	// Clear the session cookie and remove the session from DB
 	cookie, err := r.Cookie("session_token")
 	if err == nil {
-			db.DB.Exec("DELETE FROM sessions WHERE token = ?", cookie.Value)
-			http.SetCookie(w, &http.Cookie{
-					Name:    "session_token",
-					Value:   "",
-					Path:    "/",
-					MaxAge:  -1,
-					Expires: time.Unix(0, 0),
-			})
+		db.DB.Exec("DELETE FROM sessions WHERE token = ?", cookie.Value)
+		http.SetCookie(w, &http.Cookie{
+			Name:    "session_token",
+			Value:   "",
+			Path:    "/",
+			MaxAge:  -1,
+			Expires: time.Unix(0, 0),
+		})
 	}
 
-	// Get all categories for the filter dropdown
+	SetFlashMessage(w, "You have been successfully logged out.", "success")
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+// now redundant
+/*
+func HomeHandler(w http.ResponseWriter, r *http.Request) {
+	// Step 1: Get category filter from query
+	categoryIDStr := r.URL.Query().Get("category")
+	sort := r.URL.Query().Get("sort") // e.g., "new", "oldest", "top"
+	categoryID := 0
+	if categoryIDStr != "" {
+		if cid, err := strconv.Atoi(categoryIDStr); err == nil {
+			categoryID = cid
+		}
+	}
+
+	// Step 2: Fetch posts with category filter
+	posts, err := models.GetPostsWithFilters(0, categoryID, "", sort)
+	if err != nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch posts", err))
+		return
+	}
+
+	// Step 3: Enrich each post (avatar, comment count, timestamp)
+	for i := range posts {
+		user, err := models.GetUserByID(posts[i].UserID)
+		if err == nil {
+			posts[i].AuthorAvatar = user.AvatarURL
+		}
+		posts[i].Timestamp = posts[i].CreatedAt.Format("Jan 2, 2006")
+
+		count, err := models.CountCommentsForPost(posts[i].ID)
+		if err == nil {
+			posts[i].CommentCount = count
+		}
+	}
+
+	// Step 4: Load categories
 	categories, err := models.GetAllCategories()
 	if err != nil {
-			errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch categories", err))
-			return
+		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to load categories", err))
+		return
 	}
 
-	// Get posts with no filters applied
-	posts, err := models.GetPostsWithFilters(0, 0, "")
-	if err != nil {
-			errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch posts", err))
-			return
-	}
-
-	// Create a category map for template lookups
-	categoryMap := make(map[int]models.Category)
-	for _, cat := range categories {
-			categoryMap[cat.ID] = cat
-	}
-
-	// Prepare all required template data
+	// Step 5: Render with data
 	data := map[string]interface{}{
-			"Title":           "All Posts",
-			"Posts":           posts,
-			"Categories":      categories,        // For category filter dropdown
-			"CategoryMap":     categoryMap,       // For displaying category names
-			"CurrentCategory": 0,                 // No category filter
-			"CurrentFilter":   "",                // No additional filter
-			"IsAuthenticated": false,             // User is logged out
-			"Success":         "You have been successfully logged out.",
-			"DraftCount":      0,                 // No drafts for logged out users
-			"TrashCount":      0,                 // No trash for logged out users
+		"Title":           "All Posts",
+		"Posts":           posts,
+		"Categories":      categories,
+		"SelectedCategory": categoryID,
+		"Sort":             sort,
+		"IsAuthenticated": IsAuthenticated(r),
 	}
 
 	ui.Render(w, "post_list.html", data)
 }
-
-func HomeHandler(w http.ResponseWriter, r *http.Request) {
-	posts, err := models.GetPostsWithFilters(0, 0, "") // No filters for home page
-	if err != nil {
-			errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch posts", err))
-			return
-	}
-	
-	data := map[string]interface{}{
-			"Title":           "All Posts",
-			"Posts":           posts,
-			"IsAuthenticated": IsAuthenticated(r), 
-	}    
-	ui.Render(w, "post_list.html", data)
-}
+*/
 
 func userExists(email, username string) bool {
 	var count int

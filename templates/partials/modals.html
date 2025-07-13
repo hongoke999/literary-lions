@@ -1,49 +1,116 @@
 {{define "modals"}}
-<input type="checkbox" id="login-toggle" class="modal-toggle" {{if .ShowLoginModal}}checked{{end}}>
-<input type="checkbox" id="register-toggle" class="modal-toggle" {{if .ShowRegisterModal}}checked{{end}}>
+<input type="radio" name="modal" id="login-toggle" class="modal-toggle" {{if .ShowLoginModal}}checked{{end}}>
+<input type="radio" name="modal" id="register-toggle" class="modal-toggle" {{if .ShowRegisterModal}}checked{{end}}>
+<input type="radio" name="modal" id="register-success-toggle" class="modal-toggle" {{if .ShowSuccessModal}}checked{{end}}>
+<input type="radio" name="modal" id="none-toggle" class="modal-toggle" {{if and (not .ShowLoginModal) (not .ShowRegisterModal) (not .ShowSuccessModal)}}checked{{end}}>
 
 <!-- Login Modal -->
-<div id="login-modal" class="modal">
+<div class="modal login-modal">
+  {{if not .DontShowCloseButton}}
+    <label for="none-toggle" class="modal-overlay"></label>
+  {{end}}
   <div class="modal-content">
+    {{if not .DontShowCloseButton}}
     <div class="close-wrapper">
-      <label for="login-toggle" class="close-btn">&times;</label>
+      <label for="none-toggle" class="close-btn">
+        <svg fill="currentColor" height="16" viewBox="0 0 20 20" width="16" xmlns="http://www.w3.org/2000/svg">
+          <path d="m11.06 10 6.22-6.22a.771.771 0 0 0-.015-1.046.771.771 0 0 0-1.045-.014L10 8.94 3.78 2.72a.771.771 0 0 0-1.042.018.771.771 0 0 0-.018 1.042L8.94 10l-6.22 6.22a.758.758 0 0 0-.02 1.08.758.758 0 0 0 1.08-.02L10 11.06l6.22 6.22a.771.771 0 0 0 1.041-.018.771.771 0 0 0 .019-1.042L11.06 10Z"/>
+        </svg>
+      </label>
     </div>
+    {{end}}
 
     <div class="body-wrapper">
-      <h1>Log In</h1>
+      <h1 class="modal-title">Log In</h1>
       <form method="POST" action="/login" class="user-wrapper">
-        <input type="email" name="email" placeholder="Email" required>
+        <div class="input-wrapper">
+          {{if eq .Layout "login"}}
+          <input type="hidden" name="layout" value="login">
+        {{end}}
+        <input type="email" name="email" placeholder="Email" required value="{{.Email}}">
         <input type="password" name="password" placeholder="Password" required>
+
+        <div class="login-links">
+          <a href="/forgot-password">Forgot password?</a>
+        </div>
+
+        <div class="login-switch">
+          New to Literary Lion's Den?&nbsp;<label for="register-toggle" class="switch-link">Register</label>
+        </div>
+        </div>
         <div class="submit-wrapper">
           <button type="submit" class="btn submit">Log In</button>
         </div>
       </form>
-      <div class="login-switch">
-        No account? <label for="register-toggle">Register</label>
-      </div>
+
     </div>
   </div>
 </div>
 
 <!-- Register Modal -->
-<div id="register-modal" class="modal">
+<div class="modal register-modal">
+  {{if not .DontShowCloseButton}}
+  <label for="none-toggle" class="modal-overlay"></label>
+  {{end}}
   <div class="modal-content">
+    {{if not .DontShowCloseButton}}
     <div class="close-wrapper">
-      <label for="register-toggle" class="close-btn">&times;</label>
+      <label for="none-toggle" class="close-btn">
+        <svg fill="currentColor" height="16" viewBox="0 0 20 20" width="16" xmlns="http://www.w3.org/2000/svg">
+          <path d="m11.06 10 6.22-6.22a.771.771 0 0 0-.015-1.046.771.771 0 0 0-1.045-.014L10 8.94 3.78 2.72a.771.771 0 0 0-1.042.018.771.771 0 0 0-.018 1.042L8.94 10l-6.22 6.22a.758.758 0 0 0-.02 1.08.758.758 0 0 0 1.08-.02L10 11.06l6.22 6.22a.771.771 0 0 0 1.041-.018.771.771 0 0 0 .019-1.042L11.06 10Z"/>
+        </svg>
+      </label>
     </div>
+    {{end}}
 
     <div class="body-wrapper">
-      <h1>Register</h1>
+      <h1 class="modal-title">Register</h1>
       <form method="POST" action="/register" class="user-wrapper">
-        <input type="text" name="username" placeholder="Username" required>
-        <input type="email" name="email" placeholder="Email" required>
+        {{if eq .Layout "login"}}
+          <input type="hidden" name="layout" value="login">
+        {{end}}
+        <div class="input-wrapper">
+        <input type="text" name="username" placeholder="Username" required value="{{.username}}">
+        <input type="email" name="email" placeholder="Email" required value="{{.Email}}">
         <input type="password" name="password" placeholder="Password" required>
+        <div class="login-switch">
+          Already a literary lion?&nbsp;<label for="login-toggle" class="switch-link">Log in</label>
+        </div>
+        </div>
         <div class="submit-wrapper">
           <button type="submit" class="btn submit">Register</button>
         </div>
       </form>
-      <div class="login-switch">
-        Already have an account? <label for="login-toggle">Log in</label>
+    </div>
+  </div>
+</div>
+
+<!-- Register Success Modal -->
+<div class="modal register-success-modal">
+  {{if not .DontShowCloseButton}}
+  <label for="none-toggle" class="modal-overlay"></label>
+  {{end}}
+  <div class="modal-content">
+    {{if not .DontShowCloseButton}}
+    <div class="close-wrapper">
+      <label for="none-toggle" class="close-btn">
+        <svg fill="currentColor" height="16" viewBox="0 0 20 20" width="16" xmlns="http://www.w3.org/2000/svg">
+          <path d="m11.06 10 6.22-6.22a.771.771 0 0 0-.015-1.046.771.771 0 0 0-1.045-.014L10 8.94 3.78 2.72a.771.771 0 0 0-1.042.018.771.771 0 0 0-.018 1.042L8.94 10l-6.22 6.22a.758.758 0 0 0-.02 1.08.758.758 0 0 0 1.08-.02L10 11.06l6.22 6.22a.771.771 0 0 0 1.041-.018.771.771 0 0 0 .019-1.042L11.06 10Z"/>
+        </svg>
+      </label>
+    </div>
+    {{end}}
+
+    <div class="body-wrapper">
+      <h1 class="modal-title">Registration Successful</h1>
+      <div class="input-wrapper">
+        <p class="text-bold">Please check your email for the verification link.</p>
+          <div class="login-switch">
+          <p class="text-muted">Didn’t receive it? Check your spam folder or <label for="register-toggle" class="switch-link">try again</label>
+          </div>
+          <div class="login-switch">
+            <label for="login-toggle" class="switch-link">Log in here</label>&nbsp;once verified.
+          </div>
       </div>
     </div>
   </div>

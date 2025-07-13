@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <title>{{.Title}}</title>
     <link rel="stylesheet" href="/static/css/theme.css">
+    <link rel="icon" href="/static/favicon.png" type="image/x-icon">
     {{if .PageCSS}}
     <link rel="stylesheet" href="/static/css/{{.PageCSS}}">
     {{end}}
@@ -20,11 +21,19 @@
     {{template "modals" .}}
 
     <div class="page">
+        <aside class="sidebar"></aside>
         <main class="main-content">
             {{block "content" .}}{{end}}
         </main>
+        <aside class="sidebar"></aside>
     </div>
 
+    {{if .Flash}}
+    <input type="checkbox" id="flash-close" class="flash-close-toggle" hidden>
+    <label for="flash-close" class="flash flash-{{.FlashType}}" tabindex="0">
+        {{.Flash}}
+    </label>
+    {{end}}
 </body>
 </html>
 {{end}}

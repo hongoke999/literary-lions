@@ -5,372 +5,213 @@ import (
 	"io"
 	"literary-lions/internal/auth"
 	"literary-lions/internal/db"
-	"literary-lions/internal/middleware"
 	"literary-lions/internal/models"
 	"literary-lions/internal/ui"
+	"literary-lions/internal/errors"
+	"literary-lions/internal/contextutil"
 	"net/http"
 	"os"
 	"path/filepath"
 )
 
+
 func ProfileHandler(w http.ResponseWriter, r *http.Request) {
-	// Get the logged-in user's ID
-	userID := middleware.GetUserIDFromContext(r)
-	if userID == 0 {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+	user := auth.UserFromRequest(r)
+	if user == nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusUnauthorized, "Unauthorized", nil))
 		return
 	}
+	userID := user.ID
 
-	// Check if we're in edit mode
-  editMode := r.URL.Query().Get("edit") == "true"
+	// View mode & sorting
+	view := r.URL.Query().Get("view")
+	if view == "" {
+		view = "overview"
+	}
+	sort := r.URL.Query().Get("sort")
+	if sort == "" {
+		sort = "new"
+	}
+	editMode := r.URL.Query().Get("edit") == "true"
 
-	// Get user data
-	user, err := models.GetUserByID(userID)
-	if err != nil {
-		http.Error(w, "Failed to fetch user data", http.StatusInternalServerError)
-		return
+	// Load posts/comments based on view
+	var posts []models.Post
+	var comments []models.Comment
+	var err error
+
+	switch view {
+	case "overview", "posts":
+		posts, err = models.GetProfilePosts(userID, view, sort)
+		if err != nil {
+			errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch posts", err))
+			return
+		}
+	case "liked":
+		posts, err = models.GetPostsWithFilters(userID, 0, "liked", sort)
+		if err != nil {
+			errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch liked", err))
+			return
+		}
+	case "drafts":
+		posts, err = models.GetPostsWithFilters(userID, 0, "drafts", sort)
+		if err != nil {
+			errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch drafts", err))
+			return
+		}
+	case "trash":
+		posts, err = models.GetPostsWithFilters(userID, 0, "trash", sort)
+		if err != nil {
+			errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch trash", err))
+			return
+		}
 	}
 
-	// Get user stats
-	postCount, err := models.CountUserPosts(userID)
-	if err != nil {
-		http.Error(w, "Failed to fetch post count", http.StatusInternalServerError)
-		return
+	if view == "overview" || view == "comments" {
+		comments, err = models.GetProfileComments(userID, sort)
+		if err != nil {
+			errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch comments", err))
+			return
+		}
 	}
 
-	commentCount, err := models.CountUserComments(userID)
-	if err != nil {
-		http.Error(w, "Failed to fetch comment count", http.StatusInternalServerError)
-		return
-	}
 
-	likesReceived, err := models.CountUserReceivedLikes(userID)
-	if err != nil {
-		http.Error(w, "Failed to fetch likes count", http.StatusInternalServerError)
-		return
-	}
-
-	// Get recent posts
-	recentPosts, err := models.GetRecentUserPosts(userID, 5)
-	if err != nil {
-		http.Error(w, "Failed to fetch recent posts", http.StatusInternalServerError)
-		return
-	}
-
-	// Get recent comments
-	recentComments, err := models.GetRecentUserComments(userID, 5)
-	if err != nil {
-		http.Error(w, "Failed to fetch recent comments", http.StatusInternalServerError)
-		return
-	}
-
-	// Get draft and trash counts
-	draftCount, _ := models.CountUserDrafts(userID)
-	trashCount, _ := models.CountUserTrash(userID)
-
-	stats := map[string]interface{}{
-		"PostCount":      postCount,
-		"CommentCount":   commentCount,
-		"LikesReceived":  likesReceived,
-	}
-
+	// Template data
 	data := map[string]interface{}{
-		"Title":          "User Profile",
-		"User":           user,
-		"Stats":          stats,
-		"RecentPosts":    recentPosts,
-		"RecentComments": recentComments,
-		"IsAuthenticated": auth.IsAuthenticated(r),
-		"DraftCount":     draftCount,
-		"TrashCount":     trashCount,
-		"EditMode": 			editMode,
-		"IsProfilePage": 	true,
+		"Title":           user.Username + "'s Profile",
+		"User":            user,
+		"Posts":         posts,
+		"Comments":      comments,
+		"ActiveView":    view,
+		"Sort":          sort,
+		"EditMode":      editMode,
+		"IsProfilePage": true,
 	}
 
-	ui.Render(w, "profile.html", data)
+	flashMsg, flashType := contextutil.GetFlashFromContext(r)
+	if flashMsg != "" {
+		data["Flash"] = flashMsg
+		data["FlashType"] = flashType
+	}
+	ui.Render(w, "profile", data)
 }
 
-/* func UpdateProfileHandler(w http.ResponseWriter, r *http.Request) {
-	userID := middleware.GetUserIDFromContext(r)
-	if userID == 0 {
-			http.Error(w, "Unauthorized", http.StatusUnauthorized)
-			return
-	}
-
-	if r.Method != http.MethodPost {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-			return
-	}
-
-	if err := r.ParseForm(); err != nil {
-			renderProfilePage(w, userID, true, "Invalid form data", "")
-			return
-	}
-
-	bio := r.FormValue("bio")
-	avatarURL := r.FormValue("avatar_url")
-
-	if _, err := db.DB.Exec(`
-			UPDATE users 
-			SET bio = ?, avatar_url = ?
-			WHERE id = ?`,
-			bio, avatarURL, userID); err != nil {
-			renderProfilePage(w, userID, true, "Failed to update profile", "")
-			return
-	}
-
-	// Render with success message and exit edit mode
-	renderProfilePage(w, userID, false, "", "Profile updated successfully!")
-} */
-
-/* func UpdateProfileHandler(w http.ResponseWriter, r *http.Request) {
-	userID := middleware.GetUserIDFromContext(r)
-	if userID == 0 {
-			http.Error(w, "Unauthorized", http.StatusUnauthorized)
-			return
-	}
-
-	if r.Method != http.MethodPost {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-			return
-	}
-
-	// Parse multipart form with 10MB max memory
-	err := r.ParseMultipartForm(10 << 20) // 10MB max
-	if err != nil {
-			renderProfilePage(w, userID, true, "Failed to parse form data", "")
-			return
-	}
-
-	bio := r.FormValue("bio")
-	
-	// Handle file upload
-	var avatarURL string
-	file, handler, err := r.FormFile("avatar")
-	if err == nil {
-			defer file.Close()
-			
-			// Validate file size (2MB max)
-			if handler.Size > 2<<20 { // 2MB
-					renderProfilePage(w, userID, true, "Avatar image too large (max 2MB)", "")
-					return
-			}
-			
-			// Validate file type
-			allowedTypes := map[string]bool{
-					"image/jpeg": true,
-					"image/png":  true,
-					"image/gif":  true,
-			}
-			if !allowedTypes[handler.Header.Get("Content-Type")] {
-					renderProfilePage(w, userID, true, "Only JPG, PNG, or GIF images are allowed", "")
-					return
-			}
-			
-			// Generate unique filename
-			ext := filepath.Ext(handler.Filename)
-			newFilename := fmt.Sprintf("avatar_%d%s", userID, ext)
-			
-			// Create uploads directory if it doesn't exist
-			uploadDir := "./static/uploads"
-			if _, err := os.Stat(uploadDir); os.IsNotExist(err) {
-					os.MkdirAll(uploadDir, 0755)
-			}
-			
-			// Save the file
-			filePath := filepath.Join(uploadDir, newFilename)
-			dst, err := os.Create(filePath)
-			if err != nil {
-					renderProfilePage(w, userID, true, "Failed to save avatar", "")
-					return
-			}
-			defer dst.Close()
-			
-			if _, err := io.Copy(dst, file); err != nil {
-					renderProfilePage(w, userID, true, "Failed to save avatar", "")
-					return
-			}
-			
-			avatarURL = "/static/uploads/" + newFilename
-	} else if err != http.ErrMissingFile {
-			// Only error if it's not just a missing file
-			renderProfilePage(w, userID, true, "Error processing avatar", "")
-			return
-	}
-
-	// Update database
-	tx, err := db.DB.Begin()
-	if err != nil {
-			renderProfilePage(w, userID, true, "Database error", "")
-			return
-	}
-	defer tx.Rollback()
-
-	// If new avatar was uploaded, update both bio and avatar
-	if avatarURL != "" {
-			_, err = tx.Exec(`
-					UPDATE users 
-					SET bio = ?, avatar_url = ?
-					WHERE id = ?`,
-					bio, avatarURL, userID)
-	} else {
-			// Otherwise just update bio
-			_, err = tx.Exec(`
-					UPDATE users 
-					SET bio = ?
-					WHERE id = ?`,
-					bio, userID)
-	}
-
-	if err != nil {
-			renderProfilePage(w, userID, true, "Failed to update profile", "")
-			return
-	}
-
-	if err := tx.Commit(); err != nil {
-			renderProfilePage(w, userID, true, "Failed to save changes", "")
-			return
-	}
-
-	renderProfilePage(w, userID, false, "", "Profile updated successfully!")
-} */
-
 func UpdateProfileHandler(w http.ResponseWriter, r *http.Request) {
-	userID := middleware.GetUserIDFromContext(r)
-	if userID == 0 {
-			http.Error(w, "Unauthorized", http.StatusUnauthorized)
-			return
+	user := auth.UserFromRequest(r)
+	if user == nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusUnauthorized, "Unauthorized", nil))
+		return
 	}
+	userID := user.ID
 
 	if r.Method != http.MethodPost {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-			return
+		errors.HandleError(w, errors.NewHTTPError( http.StatusMethodNotAllowed, "Method not allowed", nil))
+		return
 	}
 
-	// Parse multipart form with 10MB max memory
-	err := r.ParseMultipartForm(10 << 20) // 10MB max
+	err := r.ParseMultipartForm(10 << 20) // 10MB
 	if err != nil {
-			renderProfilePage(w, userID, true, "Failed to parse form data", "")
-			return
+		auth.SetFlashMessage(w,fmt.Sprintf("Failed to parse form data: %v", err)  , "error")
+		http.Redirect(w, r, "/profile?edit=true", http.StatusSeeOther)
+		return
 	}
 
 	bio := r.FormValue("bio")
 	removeAvatar := r.FormValue("remove_avatar") == "true"
-	
-	// Get current user to check existing avatar
-	currentUser, err := models.GetUserByID(userID)
-	if err != nil {
-			renderProfilePage(w, userID, true, "Failed to load user data", "")
-			return
-	}
 
 	var avatarURL string
 	file, handler, err := r.FormFile("avatar")
 	if err == nil {
-			defer file.Close()
-			
-			// Validate file size (2MB max)
-			if handler.Size > 2<<20 { // 2MB
-					renderProfilePage(w, userID, true, "Avatar image too large (max 2MB)", "")
-					return
-			}
-			
-			// Validate file type
-			allowedTypes := map[string]bool{
-					"image/jpeg": true,
-					"image/png":  true,
-					"image/gif":  true,
-			}
-			if !allowedTypes[handler.Header.Get("Content-Type")] {
-					renderProfilePage(w, userID, true, "Only JPG, PNG, or GIF images are allowed", "")
-					return
-			}
-			
-			// Generate unique filename
-			ext := filepath.Ext(handler.Filename)
-			newFilename := fmt.Sprintf("avatar_%d%s", userID, ext)
-			
-			// Create uploads directory if it doesn't exist
-			uploadDir := "./static/uploads"
-			if _, err := os.Stat(uploadDir); os.IsNotExist(err) {
-					os.MkdirAll(uploadDir, 0755)
-			}
-			
-			// Save the file
-			filePath := filepath.Join(uploadDir, newFilename)
-			dst, err := os.Create(filePath)
-			if err != nil {
-					renderProfilePage(w, userID, true, "Failed to save avatar", "")
-					return
-			}
-			defer dst.Close()
-			
-			if _, err := io.Copy(dst, file); err != nil {
-					renderProfilePage(w, userID, true, "Failed to save avatar", "")
-					return
-			}
-			
-			avatarURL = "/static/uploads/" + newFilename
-			
-			// If uploading new avatar, ignore remove checkbox
-			removeAvatar = false
-	} else if err != http.ErrMissingFile {
-			// Only error if it's not just a missing file
-			renderProfilePage(w, userID, true, "Error processing avatar", "")
+		defer file.Close()
+
+		if handler.Size > 2<<20 {
+			auth.SetFlashMessage(w, "Avatar too large (max 2MB)", "error")
+			http.Redirect(w, r, "/profile?edit=true", http.StatusSeeOther)
 			return
+		}
+
+		allowedTypes := map[string]bool{
+			"image/jpeg": true,
+			"image/png":  true,
+			"image/gif":  true,
+		}
+		if !allowedTypes[handler.Header.Get("Content-Type")] {
+			auth.SetFlashMessage(w, "Only JPG, PNG, or GIF images allowed", "error")
+			http.Redirect(w, r, "/profile?edit=true", http.StatusSeeOther)
+			return
+		}
+
+		ext := filepath.Ext(handler.Filename)
+		newFilename := fmt.Sprintf("avatar_%d%s", userID, ext)
+		uploadDir := "./static/uploads"
+		if _, err := os.Stat(uploadDir); os.IsNotExist(err) {
+			os.MkdirAll(uploadDir, 0755)
+		}
+
+		filePath := filepath.Join(uploadDir, newFilename)
+		dst, err := os.Create(filePath)
+		if err != nil {
+			auth.SetFlashMessage(w, "Failed to save avatar", "error")
+			http.Redirect(w, r, "/profile?edit=true", http.StatusSeeOther)
+			return
+		}
+		defer dst.Close()
+
+		if _, err := io.Copy(dst, file); err != nil {
+			auth.SetFlashMessage(w, "Failed to save avatar", "error")
+			http.Redirect(w, r, "/profile?edit=true", http.StatusSeeOther)
+			return
+		}
+
+		avatarURL = "/static/uploads/" + newFilename
+		removeAvatar = false // ignore removal if uploading new avatar
+	} else if err != http.ErrMissingFile {
+		auth.SetFlashMessage(w, "Error processing avatar", "error")
+		http.Redirect(w, r, "/profile?edit=true", http.StatusSeeOther)
+		return
 	}
 
-	// Start database transaction
 	tx, err := db.DB.Begin()
 	if err != nil {
-			renderProfilePage(w, userID, true, "Database error", "")
-			return
+		auth.SetFlashMessage(w, "Database error", "error")
+		http.Redirect(w, r, "/profile?edit=true", http.StatusSeeOther)
+		return
 	}
 	defer tx.Rollback()
 
-	// Handle avatar removal
-	if removeAvatar && currentUser.AvatarURL != "" {
-			// Delete the file from server
-			filePath := filepath.Join(".", currentUser.AvatarURL)
-			if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
-					renderProfilePage(w, userID, true, "Failed to remove avatar", "")
-					return
-			}
-			// Set avatarURL to empty string to clear it in DB
-			avatarURL = ""
-	}
-
-	// Update database
-	if avatarURL != "" || removeAvatar {
-			// Update both bio and avatar
-			_, err = tx.Exec(`
-					UPDATE users 
-					SET bio = ?, avatar_url = ?
-					WHERE id = ?`,
-					bio, avatarURL, userID)
-	} else {
-			// Only update bio
-			_, err = tx.Exec(`
-					UPDATE users 
-					SET bio = ?
-					WHERE id = ?`,
-					bio, userID)
-	}
-
-	if err != nil {
-			renderProfilePage(w, userID, true, "Failed to update profile", "")
+	if removeAvatar && user.AvatarURL != "" {
+		filePath := filepath.Join(".", user.AvatarURL)
+		if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
+			auth.SetFlashMessage(w, "Failed to remove avatar", "error")
+			http.Redirect(w, r, "/profile?edit=true", http.StatusSeeOther)
 			return
+		}
+		avatarURL = ""
+	}
+
+	if avatarURL != "" || removeAvatar {
+		_, err = tx.Exec(`UPDATE users SET bio = ?, avatar_url = ? WHERE id = ?`, bio, avatarURL, userID)
+	} else {
+		_, err = tx.Exec(`UPDATE users SET bio = ? WHERE id = ?`, bio, userID)
+	}
+	if err != nil {
+		auth.SetFlashMessage(w, "Failed to update profile", "error")
+		http.Redirect(w, r, "/profile?edit=true", http.StatusSeeOther)
+		return
 	}
 
 	if err := tx.Commit(); err != nil {
-			renderProfilePage(w, userID, true, "Failed to save changes", "")
-			return
+		auth.SetFlashMessage(w, "Failed to save changes", "error")
+		http.Redirect(w, r, "/profile?edit=true", http.StatusSeeOther)
+		return
 	}
 
-	renderProfilePage(w, userID, false, "", "Profile updated successfully!")
+	auth.SetFlashMessage(w, "Profile updated succesfully", "success")
+	http.Redirect(w, r, "/profile?edit=true", http.StatusSeeOther)
 }
 
+
 // Enhanced renderProfilePage helper
+/*
 func renderProfilePage(w http.ResponseWriter, userID int, editMode bool, errorMsg, successMsg string) {
 	user, err := models.GetUserByID(userID)
 	if err != nil {
@@ -415,3 +256,4 @@ func renderProfilePage(w http.ResponseWriter, userID int, editMode bool, errorMs
 
 	ui.Render(w, "profile.html", data)
 }
+*/

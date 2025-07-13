@@ -2,10 +2,8 @@ package forum
 
 import (
 	"literary-lions/internal/auth"
-	"literary-lions/internal/middleware"
 	"literary-lions/internal/models"
-	"literary-lions/internal/ui"
-	"literary-lions/internal/utils"
+    "literary-lions/internal/errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -20,115 +18,44 @@ func DislikePostHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func handlePostReaction(w http.ResponseWriter, r *http.Request, isLike bool) {
-    postID, err := extractIDFromPath(r.URL.Path, func() string {
-        if isLike {
-            return "like"
-        }
-        return "dislike"
-    }())
-    if err != nil {
-        ui.Render(w, "error.html", map[string]interface{}{
-            "Error":          "Invalid post ID",
-            "IsAuthenticated": auth.IsAuthenticated(r),
-        })
-        return
+    referer := r.Referer()
+	if referer == "" {
+		referer = "/" // fallback if missing
+	}
+    
+    user := auth.UserFromRequest(r)
+	if user == nil {
+        auth.SetFlashMessage(w, "Log in to like/dislike posts", "error")
+        http.Redirect(w, r, referer, http.StatusSeeOther)
+		return
+	}
+	postID, err := extractIDFromPath(r.URL.Path, func() string {
+		if isLike {
+			return "like"
+		}
+		return "dislike"
+	}())
+	if err != nil {
+        errors.HandleError(w, errors.NewHTTPError(http.StatusBadRequest, "Invalid post ID", err))
+		return
+	}
+
+	err = models.SetLike(user.ID, "post", postID, isLike)
+	if err != nil {
+        auth.SetFlashMessage(w, "Failed to process your reaction", "error")
+        http.Redirect(w, r, referer, http.StatusSeeOther)
+		return
+	}
+
+    if isLike {
+        auth.SetFlashMessage(w, "Post liked", "success")
+    } else {
+        auth.SetFlashMessage(w, "Post disliked", "success")
     }
-
-    userID := middleware.GetUserIDFromContext(r)
-    if userID == 0 {
-        ui.Render(w, "error.html", map[string]interface{}{
-            "Error":          "Unauthorized",
-            "IsAuthenticated": false,
-        })
-        return
-    }
-
-    err = models.SetLike(userID, "post", postID, isLike)
-    if err != nil {
-        ui.Render(w, "error.html", map[string]interface{}{
-            "Error":          "Failed to process your reaction",
-            "IsAuthenticated": auth.IsAuthenticated(r),
-        })
-        return
-    }
-
-    // Get updated post data
-    post, err := models.GetPostByID(postID)
-    if err != nil {
-        ui.Render(w, "error.html", map[string]interface{}{
-            "Error":          "Failed to load post",
-            "IsAuthenticated": auth.IsAuthenticated(r),
-        })
-        return
-    }
-
-    // Get comments for the post
-    comments, err := models.GetCommentsByPost(postID)
-    if err != nil {
-        ui.Render(w, "error.html", map[string]interface{}{
-            "Error":          "Failed to load comments",
-            "IsAuthenticated": auth.IsAuthenticated(r),
-        })
-        return
-    }
-
-    // Prepare comment data
-    var commentData []map[string]interface{}
-    for _, c := range comments {
-        user, err := models.GetUserByID(c.UserID)
-        username := "unknown"
-        if err == nil {
-            username = user.Username
-        }
-
-        likes, dislikes, _ := models.CountLikes("comment", c.ID)
-        commentData = append(commentData, map[string]interface{}{
-            "ID":        c.ID,
-            "Username":  username,
-            "Content":   c.Content,
-            "CreatedAt": c.CreatedAt,
-            "Likes":     likes,
-            "Dislikes":  dislikes,
-            "UserID":    c.UserID,
-        })
-    }
-
-    // Get user's like status for the post
-    var userLikeStatus int // 0 = no vote, 1 = like, -1 = dislike
-    likeStatus, err := models.GetUserLikeStatus("post", postID, userID)
-    if err == nil {
-        if likeStatus {
-            userLikeStatus = 1
-        } else {
-            userLikeStatus = -1
-        }
-    }
-
-    // Get draft and trash counts if authenticated
-    var draftCount, trashCount int
-    if auth.IsAuthenticated(r) {
-        draftCount, _ = models.CountUserDrafts(userID)
-        trashCount, _ = models.CountUserTrash(userID)
-    }
-
-    data := map[string]interface{}{
-        "Title":          post.Title,
-        "Post":          post,
-        "Comments":      commentData,
-        "IsAuthenticated": auth.IsAuthenticated(r),
-        "UserLikeStatus": userLikeStatus,
-        "DraftCount":    draftCount,
-        "TrashCount":    trashCount,
-    }
-
-    if auth.IsAuthenticated(r) {
-        data["UserID"] = userID
-        data["IsOwner"] = (post.UserID == userID)
-    }
-
-    utils.AddUserGreetingToData(data, r)
-    ui.Render(w, "post_detail.html", data)
+    
+	http.Redirect(w, r, referer, http.StatusSeeOther)
 }
+
 
 func LikeCommentHandler(w http.ResponseWriter, r *http.Request) {
     handleCommentReaction(w, r, true)
@@ -139,141 +66,43 @@ func DislikeCommentHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleCommentReaction(w http.ResponseWriter, r *http.Request, isLike bool) {
-    commentID, err := extractIDFromPath(r.URL.Path, func() string {
-        if isLike {
-            return "like"
-        }
-        return "dislike"
-    }())
+
+    referer := r.Referer()
+	if referer == "" {
+		referer = "/" // fallback if missing
+	}
+    
+    user := auth.UserFromRequest(r)
+	if user == nil {
+        auth.SetFlashMessage(w, "Log in to like/dislike comments", "error")
+        http.Redirect(w, r, referer, http.StatusSeeOther)
+		return
+	}
+	commentID, err := extractIDFromPath(r.URL.Path, func() string {
+		if isLike {
+			return "like"
+		}
+		return "dislike"
+	}())
+	if err != nil {
+        errors.HandleError(w, errors.NewHTTPError(http.StatusBadRequest, "Invalid comment ID", err))
+		return
+	}
+
+    err = models.SetLike(user.ID, "comment", commentID, isLike)
     if err != nil {
-        ui.Render(w, "error.html", map[string]interface{}{
-            "Error":          "Invalid comment ID",
-            "IsAuthenticated": auth.IsAuthenticated(r),
-        })
-        return
+        auth.SetFlashMessage(w, "Failed to process your reaction", "error")
+        http.Redirect(w, r, referer, http.StatusSeeOther)
+		return
     }
 
-    userID := middleware.GetUserIDFromContext(r)
-    if userID == 0 {
-        ui.Render(w, "error.html", map[string]interface{}{
-            "Error":          "Unauthorized",
-            "IsAuthenticated": false,
-        })
-        return
+    if isLike {
+        auth.SetFlashMessage(w, "Comment liked", "success")
+    } else {
+        auth.SetFlashMessage(w, "Comment disliked", "success")
     }
-
-    // First get the comment to find its post ID
-    comment, err := models.GetCommentByID(commentID)
-    if err != nil {
-        ui.Render(w, "error.html", map[string]interface{}{
-            "Error":          "Comment not found",
-            "IsAuthenticated": auth.IsAuthenticated(r),
-        })
-        return
-    }
-
-    err = models.SetLike(userID, "comment", commentID, isLike)
-    if err != nil {
-        ui.Render(w, "error.html", map[string]interface{}{
-            "Error":          "Failed to process your reaction",
-            "IsAuthenticated": auth.IsAuthenticated(r),
-        })
-        return
-    }
-
-    // Get updated post data
-    post, err := models.GetPostByID(comment.PostID)
-    if err != nil {
-        ui.Render(w, "error.html", map[string]interface{}{
-            "Error":          "Failed to load post",
-            "IsAuthenticated": auth.IsAuthenticated(r),
-        })
-        return
-    }
-
-    // Get comments for the post
-    comments, err := models.GetCommentsByPost(comment.PostID)
-    if err != nil {
-        ui.Render(w, "error.html", map[string]interface{}{
-            "Error":          "Failed to load comments",
-            "IsAuthenticated": auth.IsAuthenticated(r),
-        })
-        return
-    }
-
-    // Prepare comment data with updated like status
-    var commentData []map[string]interface{}
-    for _, c := range comments {
-        user, err := models.GetUserByID(c.UserID)
-        username := "unknown"
-        if err == nil {
-            username = user.Username
-        }
-
-        likes, dislikes, _ := models.CountLikes("comment", c.ID)
-        
-        // Get user's like status for this specific comment
-        var commentUserLikeStatus int
-        if userID != 0 {
-            likeStatus, err := models.GetUserLikeStatus("comment", c.ID, userID)
-            if err == nil {
-                if likeStatus {
-                    commentUserLikeStatus = 1
-                } else {
-                    commentUserLikeStatus = -1
-                }
-            }
-        }
-
-        commentData = append(commentData, map[string]interface{}{
-            "ID":             c.ID,
-            "Username":       username,
-            "Content":        c.Content,
-            "CreatedAt":      c.CreatedAt,
-            "Likes":         likes,
-            "Dislikes":      dislikes,
-            "UserID":        c.UserID,
-            "UserLikeStatus": commentUserLikeStatus,
-        })
-    }
-
-    // Get user's like status for the post
-    var userLikeStatus int
-    if userID != 0 {
-        likeStatus, err := models.GetUserLikeStatus("post", comment.PostID, userID)
-        if err == nil {
-            if likeStatus {
-                userLikeStatus = 1
-            } else {
-                userLikeStatus = -1
-            }
-        }
-    }
-
-    // Get draft and trash counts if authenticated
-    var draftCount, trashCount int
-    if auth.IsAuthenticated(r) {
-        draftCount, _ = models.CountUserDrafts(userID)
-        trashCount, _ = models.CountUserTrash(userID)
-    }
-
-    data := map[string]interface{}{
-        "Title":          post.Title,
-        "Post":          post,
-        "Comments":      commentData,
-        "IsAuthenticated": auth.IsAuthenticated(r),
-        "UserLikeStatus": userLikeStatus,
-        "DraftCount":    draftCount,
-        "TrashCount":    trashCount,
-    }
-
-    if auth.IsAuthenticated(r) {
-        data["UserID"] = userID
-        data["IsOwner"] = (post.UserID == userID)
-    }
-
-    utils.AddUserGreetingToData(data, r)
-    ui.Render(w, "post_detail.html", data)
+    
+	http.Redirect(w, r, referer, http.StatusSeeOther)
 }
 
 func extractIDFromPath(path, action string) (int, error) {

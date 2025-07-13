@@ -9,7 +9,9 @@
       <svg class="search-icon" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
         <path d="M18.916 17.717 15.2 14.042a8.043 8.043 0 1 0-1.053 1.069l3.709 3.672a.75.75 0 0 0 1.056-1.066h.004ZM2.5 9a6.5 6.5 0 1 1 11.229 4.446.695.695 0 0 0-.116.077.752.752 0 0 0-.086.132A6.492 6.492 0 0 1 2.5 9Z"/>
       </svg>
-      <input type="text" class="search-bar" placeholder="Search Lion's Den">
+      <form method="GET" action="/search">
+        <input type="text" name="q" class="search-bar" placeholder="Search Lion's Den" value="{{.SearchQuery}}">
+      </form>
     </div>
   </div>
 
@@ -23,9 +25,19 @@
       </a>
     </div>
 
-    <div class="profile-options" title="Options">
-      <img src="{{.User.AvatarURL}}" alt="avatar" class="user-avatar-right">
+    <!-- Avatar Dropdown -->
+    <div class="dropdown">
+      <label tabindex="0" class="profile-options" title="Options">
+        <img src="{{.User.AvatarURL}}" alt="avatar" class="user-avatar-right">
+      </label>
+
+      <ul tabindex="0" class="dropdown-content">
+        <li><a href="/profile/{{.User.Username}}">View Profile</a></li>
+        <li><a href="/settings">Settings</a></li>
+        <li><a href="/logout">Log Out</a></li>
+      </ul>
     </div>
   </div>
 </header>
 {{end}}
+

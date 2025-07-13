@@ -9,6 +9,7 @@ import (
 	"literary-lions/internal/router"
 	"log"
 	"net/http"
+	"literary-lions/internal/ui"
 )
 
 func main() {
@@ -20,6 +21,7 @@ func main() {
 	)
 	flag.Parse()
 
+	// Initialize DB
 	db.InitDB(*dbPath)
 
 	switch {
@@ -31,25 +33,25 @@ func main() {
 		fmt.Println("Rolling back last migration...")
 		db.RollbackLastMigration(*migrationsDir)
 		return
-	case *seed:
-		fmt.Println("Seeding dummy data...")
-		db.SeedDummyData()
-		return
 	default:
-		// Initialize routes
+		// Load HTML templates once at startup
+		ui.LoadTemplates()
+
+		// Setup routes
 		mux := http.NewServeMux()
 		router.RegisterRoutes(mux)
 
-		// Create middleware chain
-		handler := middleware.ErrorHandlerMiddleware(mux)  // Handles errors and panics
-		handler = middleware.LoggerMiddleware(handler)    // Logs requests
+		// Wrap with middleware
+		handler := middleware.ErrorHandlerMiddleware(mux)
+		handler = middleware.LoggerMiddleware(handler)
 
+		// Start background session cleanup
+		go auth.CleanupSessions()
+
+		// Start server
 		log.Println("Server started at :8080")
-		err := http.ListenAndServe(":8080", handler)
-		if err != nil {
+		if err := http.ListenAndServe(":8080", handler); err != nil {
 			log.Fatal(err)
 		}
-
-		go auth.CleanupSessions()
 	}
 }

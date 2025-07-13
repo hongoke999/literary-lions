@@ -4,7 +4,7 @@ import (
 	"literary-lions/internal/db"
 	"net/http"
 	"time"
-
+    "literary-lions/internal/models"
 	"github.com/google/uuid"
 )
 
@@ -57,4 +57,37 @@ func CleanupSessions() {
         time.Sleep(24 * time.Hour)
         db.DB.Exec("DELETE FROM sessions WHERE expires_at < ?", time.Now())
     }
+}
+
+func GetUserID(user *models.User) int {
+	if user == nil {
+		return 0
+	}
+	return user.ID
+}
+
+func GetCurrentUser(r *http.Request) *models.User {
+	id := UserIDFromRequest(r)
+	if id == 0 {
+		return nil
+	}
+	user, err := models.GetUserByID(id)
+	if err != nil {
+		return nil
+	}
+	return user
+}
+
+func UserFromRequest(r *http.Request) *models.User {
+	userID := UserIDFromRequest(r)
+	if userID == 0 {
+		return nil
+	}
+
+	user, err := models.GetUserByID(userID)
+	if err != nil {
+		return nil
+	}
+
+	return user
 }

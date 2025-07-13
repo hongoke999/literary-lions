@@ -1,0 +1,332 @@
+/* =======================
+   Filters
+======================= */
+
+.filters {
+  margin-bottom: 8px;
+  position: relative;
+  display: flex;
+}
+
+.styled-select {
+  background-color: rgba(0, 0, 0, 0);
+  color: rgb(139, 162, 173);
+  font-size: 14px;
+  padding: 0 16px 0 10px;
+  height: 40px;
+  line-height: 40px;
+  border: 1px solid rgba(0, 0, 0, 0);
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-block;
+}
+
+.styled-select:hover {
+  background-color: rgb(51, 61, 66);
+}
+
+.styled-select:active {
+  background-color: rgb(67, 77, 83);
+}
+
+#sort-modal:checked + label.styled-select {
+  background-color: rgb(51, 61, 66); /* same as .styled-select:hover */
+}
+
+#category-modal:checked + label.styled-select {
+  background-color: rgb(51, 61, 66);
+}
+
+
+.dropdown-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.dropdown-modal {
+    display: none;
+    justify-content: center;
+    align-items: center;
+    position: absolute;
+}
+
+.dropdown-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99; /* behind the modal-content */
+}
+
+#category-modal:checked ~ .category-modal {
+  display: flex;
+}
+
+#sort-modal:checked ~ .sort-modal {
+  display: flex;
+}
+
+
+.dropdown-item-i {
+  display: block;
+  align-items: center;
+  font-size: 14px;
+  padding: 8px 16px !important;
+  text-align: left;
+  background-color: transparent;
+  color: rgb(139, 162, 173);
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.dropdown-item-i:hover {
+  background-color: rgb(51, 61, 66); /* same as .styled-select:hover */
+}
+
+.dropdown-item-i:active {
+  background-color: rgb(67, 77, 83); /* same as .styled-select:active */
+}
+
+.dropdown-menu-box {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 1000;
+  background-color: rgb(24, 28, 31);
+  border-radius: 8px;
+  top: calc(100% + 4px);
+  left: 10px;
+}
+/* =======================
+   Post Card
+======================= */
+.post-card {
+    background: rgba(0, 0, 0, 0);
+    border: 1px transparent;
+    border-radius: 6px;
+    padding: 4px 16px 4px 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75em;
+    font-size: 14px;
+    margin: 4px 0 4px 0;
+    position: relative;
+}
+
+.post-card::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.098); /* adjust based on theme */
+  pointer-events: none;
+}
+.post-card:last-child::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.098); /* match the theme */
+  pointer-events: none;
+}
+
+.post-card:hover {
+  background-color: rgb(24, 28, 31);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* ==== Post Meta (Top Row) ==== */
+.post-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.875em;
+  color: white;
+  margin-bottom: 4px;
+}
+
+.post-user-info {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: rgb(139, 162, 173);
+  font-size: 12px;
+}
+
+.user-avatar {
+  height: 24px;
+  width: 24px;
+  border-radius: 9999px;
+}
+
+.username {
+  font-weight: 700;
+  color: rgb(183, 202, 212);
+}
+
+.usertag {
+  background-color: #e0f0ff;
+  color: #0079d3;
+  padding: 2px 6px;
+  font-size: 0.75em;
+  border-radius: 4px;
+}
+
+.dot {
+  margin: 0;
+}
+
+.timestamp {
+  margin: inherit;
+}
+
+.post-options {
+  cursor: pointer;
+  font-size: 1.2em;
+  user-select: none;
+  color:  rgb(219, 228, 233);
+}
+
+.post-options:hover {
+  background-color:rgb(51, 61, 66);
+}
+
+.post-options:active {
+  background: 
+    linear-gradient(rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.15)),
+    linear-gradient(rgb(51, 61, 66), rgb(51, 61, 66));
+  }
+
+
+/* ==== Post Title ==== */
+.post-title a {
+  font-size: 18px;
+  font-weight: 600;
+  text-decoration: none;
+  color: rgb(238, 241, 243);
+  margin-bottom: 8px;
+  overflow-wrap: break-word;
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+
+/* ==== Post Category ==== */
+.post-category {
+  font-size: 12px;
+  color: #0079d3;
+}
+
+.post-category a {
+  text-decoration: none;
+  color: black;
+  font-weight: 400;
+  border-radius: 6px;
+  background-color: #0079d3;
+  padding: 0 6px 0 6px;
+  margin-bottom: 8px;
+}
+
+
+/* ==== Post Body ==== */
+.post-body {
+  font-size: 0.95em;
+  color:  rgb(183, 202, 212);
+  line-height: 1.5;
+  max-height: 120px;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;       /* Number of lines before ellipsis */
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+
+/* ==== Post Actions ==== */
+.post-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 32px;
+}
+
+.likes {
+    background-color: rgb(42, 50, 54);
+    border-radius: 999px;
+    color: rgb(255, 255, 255);
+    display: flex;
+    gap: 0;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+
+.vote-btn {
+  background: none;
+  border: none;
+  font-size: 1em;
+  cursor: pointer;
+  color: rgb(219, 228, 233);
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  box-sizing: border-box;
+}
+
+.vote-btn:hover {
+ background-color: rgb(51, 61, 66);
+}
+
+.vote-btn.like:hover svg {
+  fill: rgb(217, 57, 0); /* orange */
+}
+
+.vote-btn.dislike:hover svg {
+  fill: rgb(106, 92, 255); /* purple */
+}
+
+.vote-btn:active {
+  background-image: 
+    linear-gradient(rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.15)),
+    linear-gradient(rgb(51, 61, 66), rgb(51, 61, 66));
+}
+
+.comment-link {
+  background-color: rgb(42, 50, 54);
+  color: rgb(255, 255, 255);
+  font-weight: 600;
+  text-decoration: none;
+  padding: 0 12px 0 12px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  border-radius: 999px;
+}
+
+.comment-link svg {
+  margin-right: 6px;
+}
+
+.comment-link:hover {
+ background-color: rgb(51, 61, 66);
+}
+
+.comment-link:active {
+  background-image: 
+    linear-gradient(rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.15)),
+    linear-gradient(rgb(51, 61, 66), rgb(51, 61, 66));
+}

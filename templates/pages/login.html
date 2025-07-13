@@ -1,8 +1,10 @@
+{{define "login.html"}}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>Login – Literary Lion's Den</title>
+  <link rel="icon" href="/static/favicon.png" type="image/x-icon">
   <link rel="stylesheet" href="/static/css/theme.css">
   <style>
 
@@ -48,8 +50,15 @@
   </header>
 
   <div class="modal-wrapper">
-    {{template "login_modal" .}}
+    {{template "modals" .}}
   </div>
 
+  {{if .Flash}}
+    <input type="checkbox" id="flash-close" class="flash-close-toggle" hidden>
+    <label for="flash-close" class="flash flash-{{.FlashType}}" tabindex="0">
+      {{.Flash}}
+    </label>
+  {{end}}
 </body>
 </html>
+{{end}}

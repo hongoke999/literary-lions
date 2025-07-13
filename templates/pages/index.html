@@ -1,9 +1,63 @@
-{{define "content"}}
-  {{range .Posts}}
-    {{template "post_card" .}}
-  {{else}}
-    <div class="post-card">
-      <p>No posts yet. Be the first to share something!</p>
+{{ define "content" }}
+<div class="filters">
+
+  <!-- Category Dropdown Modal -->
+  <div class="dropdown-wrapper">
+    <input type="checkbox" id="category-modal" class="modal-toggle" hidden>
+    <label for="category-modal" class="styled-select">Category ▼</label>
+    <div class="dropdown-modal category-modal">
+      <label for="category-modal" class="dropdown-modal-overlay"></label>
+      <div class="modal-box dropdown-menu-box">
+        <form method="GET" action="/">
+          <input type="hidden" name="category" value="">
+          <button type="submit" class="dropdown-item-i">All</button>
+        </form>
+        {{range .Categories}}
+          <form method="GET" action="/">
+            <input type="hidden" name="category" value="{{.ID}}">
+            <button type="submit" class="dropdown-item-i">{{.Name}}</button>
+          </form>
+        {{end}}
+      </div>
     </div>
-  {{end}}
+  </div>
+
+
+  <!-- Sort Dropdown Modal -->
+
+    <div class="dropdown-wrapper">
+    <input type="checkbox" id="sort-modal" class="modal-toggle" hidden>
+    <label for="sort-modal" class="styled-select">Sort ▼</label>
+    <div class="dropdown-modal sort-modal">
+      <label for="sort-modal" class="dropdown-modal-overlay"></label>
+      <div class="modal-box dropdown-menu-box">
+        <form method="GET" action="/">
+          <input type="hidden" name="sort" value="new">
+          <button type="submit" class="dropdown-item-i">New</button>
+        </form>
+        <form method="GET" action="/">
+          <input type="hidden" name="sort" value="oldest">
+          <button type="submit" class="dropdown-item-i">Oldest</button>
+        </form>
+        <form method="GET" action="/">
+          <input type="hidden" name="sort" value="top">
+          <button type="submit" class="dropdown-item-i">Top</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Post List -->
+{{range .Posts}}
+  {{template "post_card" .}}
+{{else}}
+  <div class="post-card">
+    <p>No posts yet. Be the first to share something!</p>
+  </div>
+{{end}}
+{{ end }}
+
+{{define "index"}}
+{{template "base" .}}
 {{end}}

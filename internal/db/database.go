@@ -7,7 +7,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-
+    "time"
+    "golang.org/x/crypto/bcrypt"
 	_ "github.com/mattn/go-sqlite3"
 )
 
@@ -16,16 +17,22 @@ var DB *sql.DB
 // Connect and initialize DB
 func InitDB(path string) {
     var err error
-    DB, err = sql.Open("sqlite3", path)
+    DB, err = sql.Open("sqlite3", path+"?_journal_mode=WAL&_foreign_keys=ON")
     if err != nil {
         log.Fatal("Failed to open DB:", err)
     }
+
+    // Set connection pool settings
+    DB.SetMaxOpenConns(25)
+    DB.SetMaxIdleConns(25)
+    DB.SetConnMaxLifetime(5 * time.Minute)
 
     if err := DB.Ping(); err != nil {
         log.Fatal("Ping failed:", err)
     }
 
     createMigrationsTable()
+    ensureAdminUserExists()
 }
 
 // Track which migrations have been applied
@@ -117,3 +124,59 @@ func recordMigration(file string) {
 	Provide Global Access to DB
 	Database Cleanup
 */
+
+func ensureAdminUserExists() {
+    // Get admin credentials from environment variables
+    adminEmail := os.Getenv("ADMIN_EMAIL")
+    adminUsername := os.Getenv("ADMIN_USERNAME")
+    adminPassword := os.Getenv("ADMIN_PASSWORD")
+
+    // If no env vars set, use defaults (only for development!)
+    if adminEmail == "" || adminUsername == "" || adminPassword == "" {
+        log.Println("WARNING: Using default admin credentials - only for development!")
+        adminEmail = "admin@literary-lions.com"
+        adminUsername = "admin"
+        adminPassword = "admin123" 
+    }
+
+    // Hash the password
+    hashedPassword, err := HashPassword(adminPassword)
+    if err != nil {
+        log.Printf("Failed to hash admin password: %v", err)
+        return
+    }
+
+    // Check if admin exists
+    var adminCount int
+    err = DB.QueryRow("SELECT COUNT(*) FROM users WHERE is_admin = TRUE").Scan(&adminCount)
+    if err != nil {
+        log.Printf("Failed to check admin users: %v", err)
+        return
+    }
+
+    if adminCount == 0 {
+        log.Println("Creating admin user...")
+        _, err = DB.Exec(`
+            INSERT INTO users (email, username, password_hash, is_admin, is_verified)
+            VALUES (?, ?, ?, TRUE, TRUE)
+            ON CONFLICT(email) DO UPDATE SET 
+                username = excluded.username,
+                password_hash = excluded.password_hash,
+                is_admin = TRUE,
+                is_verified = TRUE`,
+            adminEmail,
+            adminUsername,
+            hashedPassword,
+        )
+        if err != nil {
+            log.Printf("Failed to create admin user: %v", err)
+        } else {
+            log.Println("Admin user created successfully")
+        }
+    }
+}
+
+func HashPassword(password string) (string, error) {
+    bytes, err := bcrypt.GenerateFromPassword([]byte(password), 14)
+    return string(bytes), err
+}

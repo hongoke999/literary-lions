@@ -1,12 +1,12 @@
 package view
 
 import(
-	"html/template"
+	/*"html/template"*/
 )
 
 
 
-
+/*
 var Templates = template.Must(template.ParseFiles(
     "templates/base.html",
     "templates/post_detail.html",
@@ -18,3 +18,4 @@ var Templates = template.Must(template.ParseFiles(
     "templates/create_post.html",
     "templates/profile.html",
 ))
+*/

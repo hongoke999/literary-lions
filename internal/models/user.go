@@ -16,6 +16,7 @@ type User struct {
 	CreatedAt    time.Time 
 	Bio					 string
 	AvatarURL		 string
+	IsAdmin 		bool
 }
 
 func CreateUser(email, username, passwordHash string) error {
@@ -196,3 +197,164 @@ func GetRecentUserComments(userID, limit int) ([]Comment, error) {
 
 	return comments, nil
 }
+
+
+func GetProfilePosts(userID int, view, sort string) ([]Post, error) { 
+	query := `
+		SELECT 
+			p.id, p.user_id, u.username, p.category_id, c.name, p.title, p.content, 
+			p.created_at, p.updated_at, p.status,
+			(SELECT COUNT(*) FROM likes WHERE target_type = 'post' AND target_id = p.id AND is_like = 1) AS like_count,
+			(SELECT COUNT(*) FROM likes WHERE target_type = 'post' AND target_id = p.id AND is_like = 0) AS dislike_count
+		FROM posts p
+		JOIN users u ON p.user_id = u.id
+		JOIN categories c ON p.category_id = c.id
+		WHERE p.user_id = ?
+	`
+
+	switch view {
+	case "drafts":
+		query += " AND p.status = 'draft'"
+	case "trash":
+		query += " AND p.status = 'deleted'"
+	default:
+		query += " AND p.status = 'published'"
+	}
+
+	switch sort {
+	case "top":
+		query += " ORDER BY like_count DESC, p.created_at DESC"
+	case "oldest":
+		query += " ORDER BY p.created_at ASC"
+	default:
+		query += " ORDER BY p.created_at DESC"
+	}
+
+	rows, err := db.DB.Query(query, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to execute query: %w", err)
+	}
+	defer rows.Close()
+
+	var posts []Post
+	for rows.Next() {
+		var p Post
+		var updatedAt sql.NullTime
+
+		err := rows.Scan(
+			&p.ID, &p.UserID, &p.Username, &p.CategoryID, &p.CategoryName, &p.Title, &p.Content,
+			&p.CreatedAt, &updatedAt, &p.Status, &p.LikeCount, &p.DislikeCount,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("failed to scan post: %w", err)
+		}
+		if updatedAt.Valid {
+			p.UpdatedAt = &updatedAt.Time
+		}
+		posts = append(posts, p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("rows iteration error: %w", err)
+	}
+	return posts, nil
+}
+
+func GetProfileComments(userID int, sort string) ([]Comment, error) {
+	query := `
+		SELECT 
+			c.id, c.content, c.created_at, c.user_id, u.username, u.avatar_url, c.post_id,
+			(SELECT COUNT(*) FROM likes WHERE target_type = 'comment' AND target_id = c.id AND is_like = 1) as likes,
+			(SELECT COUNT(*) FROM likes WHERE target_type = 'comment' AND target_id = c.id AND is_like = 0) as dislikes
+		FROM comments c
+		JOIN users u ON c.user_id = u.id
+		WHERE c.user_id = ?
+	`
+
+	// Sorting logic
+	switch sort {
+	case "top":
+		query += " ORDER BY likes DESC"
+	case "oldest":
+		query += " ORDER BY c.created_at ASC"
+	default:
+		query += " ORDER BY c.created_at DESC"
+	}
+
+	rows, err := db.DB.Query(query, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query comments: %w", err)
+	}
+	defer rows.Close()
+
+	var comments []Comment
+	for rows.Next() {
+		var c Comment
+		err := rows.Scan(&c.ID, &c.Content, &c.CreatedAt, &c.UserID, &c.Username, &c.UserAvatar, &c.PostID, &c.Likes, &c.Dislikes)
+		if err != nil {
+			return nil, fmt.Errorf("failed to scan comment: %w", err)
+		}
+
+		post, err := GetPostByID(c.PostID)
+		if err == nil {
+			c.PostTitle = post.Title
+		}
+
+		comments = append(comments, c)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("row error: %w", err)
+	}
+
+	return comments, nil
+}
+
+func GetAllUsers() ([]User, error) {
+	rows, err := db.DB.Query(`
+		SELECT id, email, username, is_admin, is_verified, created_at 
+		FROM users
+		ORDER BY created_at DESC
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch users: %w", err)
+	}
+	defer rows.Close()
+
+	var users []User
+	for rows.Next() {
+		var u User
+		err := rows.Scan(&u.ID, &u.Email, &u.Username, &u.IsAdmin, &u.IsVerified, &u.CreatedAt)
+		if err != nil {
+			return nil, fmt.Errorf("failed to scan user: %w", err)
+		}
+		users = append(users, u)
+	}
+	return users, nil
+}
+
+func DeleteUser(userID int) error {
+	_, err := db.DB.Exec("DELETE FROM users WHERE id = ?", userID)
+	if err != nil {
+		return fmt.Errorf("failed to delete user: %w", err)
+	}
+	return nil
+}
+
+func MakeAdmin(userID int, isAdmin bool) error {
+	_, err := db.DB.Exec("UPDATE users SET is_admin = ? WHERE id = ?", isAdmin, userID)
+	if err != nil {
+		return fmt.Errorf("failed to update admin status: %w", err)
+	}
+	return nil
+}
+
+// IsUserAdmin checks if a user has admin privileges
+func IsUserAdmin(userID int) (bool, error) {
+    var isAdmin bool
+    err := db.DB.QueryRow("SELECT is_admin FROM users WHERE id = ?", userID).Scan(&isAdmin)
+    if err != nil {
+        return false, fmt.Errorf("failed to check admin status: %w", err)
+    }
+    return isAdmin, nil
+}
+

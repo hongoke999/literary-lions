@@ -10,41 +10,41 @@ import (
 // RegisterRoutes maps all application routes and attaches middleware.
 func RegisterRoutes(mux *http.ServeMux) {
 	// --- Public Routes ---
-	mux.HandleFunc("/register", auth.RegisterHandler)
-	mux.HandleFunc("/login", auth.LoginHandler)
-	mux.HandleFunc("/logout", auth.LogoutHandler)
+	mux.Handle("/register", middleware.FlashMiddleware(http.HandlerFunc(auth.RegisterHandler)))
+	mux.Handle("/login", middleware.FlashMiddleware(http.HandlerFunc(auth.LoginHandler)))
+	mux.Handle("/logout", middleware.FlashMiddleware(http.HandlerFunc(auth.LogoutHandler)))
+	mux.Handle("/verify", middleware.FlashMiddleware(http.HandlerFunc(auth.VerifyEmailHandler)))
+	mux.Handle("/forgot-password", middleware.FlashMiddleware(http.HandlerFunc(auth.ForgotPasswordHandler)))
+	mux.Handle("/reset-password", middleware.FlashMiddleware(http.HandlerFunc(auth.ResetPasswordHandler)))
+	mux.Handle("/search", middleware.FlashMiddleware(http.HandlerFunc(forum.SearchHandler)))
 
-		// --- Public Routes ---
-		mux.HandleFunc("/", auth.HomeHandler)
-		mux.HandleFunc("/register", auth.RegisterHandler)
-		mux.HandleFunc("/login", auth.LoginHandler)
-		mux.HandleFunc("/logout", auth.LogoutHandler)
-		mux.HandleFunc("/posts", forum.ListPostsHandler)
-		mux.HandleFunc("/posts/", forum.PostDetailHandler)
-	mux.HandleFunc("/posts", forum.ListPostsHandler)
-	mux.HandleFunc("/posts/{id}", forum.PostDetailHandler)
-	mux.HandleFunc("/verify", auth.VerifyEmailHandler)
-	mux.HandleFunc("/forgot-password", auth.ForgotPasswordHandler)
-	mux.HandleFunc("/reset-password", auth.ResetPasswordHandler)
+	mux.Handle("/posts", middleware.FlashMiddleware(http.HandlerFunc(forum.ListPostsHandler)))
+	mux.Handle("/posts/", middleware.FlashMiddleware(http.HandlerFunc(forum.PostDetailHandler))) // handles /posts/{id}
 
 	// --- Protected Routes ---
-	mux.Handle("/posts/create", middleware.AuthMiddleware(http.HandlerFunc(forum.CreatePostHandler)))
-	mux.Handle("/posts/edit/", middleware.AuthMiddleware(http.HandlerFunc(forum.EditPostHandler)))
-	mux.Handle("/posts/delete/", middleware.AuthMiddleware(http.HandlerFunc(forum.DeletePostHandler)))
-	mux.Handle("/posts/restore/", middleware.AuthMiddleware(http.HandlerFunc(forum.RestorePostHandler)))
-	mux.Handle("/posts/delete-permanently/", middleware.AuthMiddleware(http.HandlerFunc(forum.DeletePermanentlyHandler)))
-	mux.Handle("/posts/comment", middleware.AuthMiddleware(http.HandlerFunc(forum.AddCommentHandler)))
-	
-	// Updated like/dislike routes to avoid conflicts
-	mux.Handle("/posts/like/", middleware.AuthMiddleware(http.HandlerFunc(forum.LikePostHandler)))
-	mux.Handle("/posts/dislike/", middleware.AuthMiddleware(http.HandlerFunc(forum.DislikePostHandler)))
-	mux.Handle("/comments/like/", middleware.AuthMiddleware(http.HandlerFunc(forum.LikeCommentHandler)))
-	mux.Handle("/comments/dislike/", middleware.AuthMiddleware(http.HandlerFunc(forum.DislikeCommentHandler)))
-	mux.Handle("/comments/edit/", middleware.AuthMiddleware(http.HandlerFunc(forum.EditCommentHandler)))
-	mux.Handle("/comments/delete/", middleware.AuthMiddleware(http.HandlerFunc(forum.DeleteCommentHandler)))
-	
-	mux.Handle("/profile", middleware.AuthMiddleware(http.HandlerFunc(forum.ProfileHandler)))
-	mux.Handle("/profile/update", middleware.AuthMiddleware(http.HandlerFunc(forum.UpdateProfileHandler)))
+	mux.Handle("/posts/create", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.CreatePostHandler))))
+	mux.Handle("/posts/edit/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.EditPostHandler))))
+	mux.Handle("/posts/delete/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.DeletePostHandler))))
+	mux.Handle("/posts/restore/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.RestorePostHandler))))
+	mux.Handle("/posts/delete-permanently/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.DeletePermanentlyHandler))))
+	mux.Handle("/posts/comment", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.AddCommentHandler))))
+
+	mux.Handle("/posts/like/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.LikePostHandler))))
+	mux.Handle("/posts/dislike/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.DislikePostHandler))))
+	mux.Handle("/comments/like/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.LikeCommentHandler))))
+	mux.Handle("/comments/dislike/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.DislikeCommentHandler))))
+	mux.Handle("/comments/edit/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.EditCommentHandler))))
+	mux.Handle("/comments/delete/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.DeleteCommentHandler))))
+
+	mux.Handle("/profile", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.ProfileHandler))))
+	mux.Handle("/profile/update", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.UpdateProfileHandler))))
+
+	// Admin routes
+	mux.Handle("/admin", middleware.FlashMiddleware(middleware.AuthMiddleware(middleware.AdminMiddleware(http.HandlerFunc(auth.AdminDashboard)))))
+	mux.Handle("/admin/user/delete", middleware.FlashMiddleware(middleware.AuthMiddleware(middleware.AdminMiddleware(http.HandlerFunc(auth.HandleDeleteUser)))))
+	mux.Handle("/admin/user/set-admin", middleware.FlashMiddleware(middleware.AuthMiddleware(middleware.AdminMiddleware(http.HandlerFunc(auth.HandleMakeAdmin)))))
+	mux.Handle("/admin/category/create", middleware.FlashMiddleware(middleware.AuthMiddleware(middleware.AdminMiddleware(http.HandlerFunc(auth.HandleCreateCategory)))))
+	mux.Handle("/admin/category/delete", middleware.FlashMiddleware(middleware.AuthMiddleware(middleware.AdminMiddleware(http.HandlerFunc(auth.HandleDeleteCategory)))))
 
 	// --- Static Files ---
 	fs := http.FileServer(http.Dir("./static"))
@@ -53,12 +53,12 @@ func RegisterRoutes(mux *http.ServeMux) {
 		fs.ServeHTTP(w, r)
 	})))
 
-	// --- Catch-all route for 404 errors ---
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
 			middleware.NotFoundHandler().ServeHTTP(w, r)
-		} else {
-			auth.HomeHandler(w, r)  
-		}
+			return
+		} 
+			handler := middleware.FlashMiddleware(http.HandlerFunc(forum.ListPostsHandler))
+			handler.ServeHTTP(w, r)
 	})
 }
