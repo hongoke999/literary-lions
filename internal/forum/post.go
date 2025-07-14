@@ -77,11 +77,11 @@ func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
 			"CurrentFilter":   filter,
 			"CurrentSort":     sort,
 			"IsAuthenticated": isAuthenticated,
-			"UserID":         userID,
+			"UserID":          userID,
 			"DraftCount":      draftCount,
 			"TrashCount":      trashCount,
-			"IsAdmin":        isAdmin,
-			"Username":       username,
+			"IsAdmin":         isAdmin,
+			"Username":        username,
 	}
 
 	utils.AddUserGreetingToData(data, r)
@@ -471,6 +471,8 @@ func RestorePostHandler(w http.ResponseWriter, r *http.Request) {
 			"CurrentFilter":  "trash",
 			"CurrentSort":    "latest",
 			"IsAuthenticated": true,
+			"UserID": 		  	userID,
+			"IsAdmin":				user.IsAdmin,
 			"Username":       username,
 			"TrashCount":     trashCount,
 			"Success":        "Post restored successfully!",

@@ -1,12 +1,12 @@
 {{ define "content" }}
 <h2>Email Verified</h2>
 {{ if .Success }}<div class="alert alert-success"><span class="success-message">{{ .Success }}</span><a href="/login"
-    class="cancel-icon">✖</a>{{ end }}</div>
+        class="cancel-icon">✖</a>{{ end }}</div>
 {{ if .Username }}
 <p>Welcome, <strong>{{ .Username }}</strong>! Your email has been successfully verified.</p>
 {{ else }}
 <p>Your email has been successfully verified.</p>
 {{ end }}
 <p>You can now log in to your account.</p>
-<a href="/login" class="button">Go to Login</a>
+<a href="/login" class="button-verification-success">Go to Login</a>
 {{ end }}

@@ -28,19 +28,19 @@
     <div class="post-actions">
       {{ if .IsAuthenticated }}
       {{ if .IsOwner }}
-      <a href="/posts/edit/{{ .Post.ID }}" class="button">Edit</a>
+      <a href="/posts/edit/{{ .Post.ID }}" class="button-post-detail">Edit</a>
       <form action="/posts/delete/{{ .Post.ID }}" method="POST" style="display: inline;">
-        <button type="submit" class="button danger">Trash</button>
+        <button type="submit" class="button-post-detail danger">Trash</button>
       </form>
       {{ else }}
       <form action="/posts/like/{{ .Post.ID }}" method="POST" style="display: inline;">
-        <button type="submit" class="button {{ if eq .UserLikeStatus 1 }}active{{ end }}">
-          👍 Like ({{ .Post.LikeCount }})
+        <button type="submit" class="button small {{ if eq .UserLikeStatus 1 }}active{{ end }}">
+          👍 {{ .Post.LikeCount }}
         </button>
       </form>
       <form action="/posts/dislike/{{ .Post.ID }}" method="POST" style="display: inline;">
-        <button type="submit" class="button {{ if eq .UserLikeStatus -1 }}active{{ end }}">
-          👎 Dislike ({{ .Post.DislikeCount }})
+        <button type="submit" class="button small {{ if eq .UserLikeStatus -1 }}active{{ end }}">
+          👎 {{ .Post.DislikeCount }}
         </button>
       </form>
       {{ end }}
@@ -61,7 +61,7 @@
         <label for="comment_content">Add your comment:</label>
         <textarea id="comment_content" name="content" rows="6" required placeholder="Share your thoughts..."></textarea>
       </div>
-      <button type="submit" class="button">Submit Comment</button>
+      <button type="submit" class="button-post-detail small">Submit Comment</button>
     </form>
     {{ end }}
 
@@ -78,23 +78,23 @@
           {{ .Content }}
         </div>
         <div class="comment-actions">
-          <span>Likes: {{ .Likes }} | Dislikes: {{ .Dislikes }}</span>
+          <!-- <span>Likes: {{ .Likes }} | Dislikes: {{ .Dislikes }}</span> -->
           {{ if and $.IsAuthenticated (not (eq $.UserID .UserID)) }}
           <form action="/comments/like/{{ .ID }}" method="POST" style="display: inline;">
             <button type="submit" class="button small {{ if eq .UserLikeStatus 1 }}active{{ end }}">
-              👍 Like
+              👍 {{ .Likes }}
             </button>
           </form>
           <form action="/comments/dislike/{{ .ID }}" method="POST" style="display: inline;">
             <button type="submit" class="button small {{ if eq .UserLikeStatus -1 }}active{{ end }}">
-              👎 Dislike
+              👎 {{ .Dislikes }}
             </button>
           </form>
           {{ end }}
           {{ if and $.IsAuthenticated (eq $.UserID .UserID) }}
-          <a href="/comments/edit/{{ .ID }}" class="button small" id="link-button">Edit</a>
+          <a href="/comments/edit/{{ .ID }}" class="button-post-detail small" id="link-button">Edit</a>
           <form action="/comments/delete/{{ .ID }}" method="POST">
-            <button type="submit" class="button small danger">Delete</button>
+            <button type="submit" class="button-post-detail small danger">Delete</button>
           </form>
           {{ end }}
         </div>

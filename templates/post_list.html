@@ -40,6 +40,7 @@
         </select>
       </form>
     </div>
+
   </div>
 
   {{ if .Posts }}
@@ -67,29 +68,29 @@
       </div>
 
       <div class="post-content">
-        {{ .Content }}
+        {{ truncate .Content 100 }}
       </div>
 
       <div class="post-actions">
         {{ if eq .Status "deleted" }}
         {{ if $.IsAuthenticated }}
         <form action="/posts/restore/{{ .ID }}" method="POST" style="display: inline;">
-          <button type="submit" class="button">Restore</button>
+          <button type="submit" class="button-post-list">Restore</button>
         </form>
         <form action="/posts/delete-permanently/{{ .ID }}" method="POST" style="display: inline;">
-          <button type="submit" class="button danger">Delete Permanently</button>
+          <button type="submit" class="button-post-list danger">Delete Permanently</button>
         </form>
         {{ end }}
         {{ else }}
+        <div class="likes-dislikes">
+          👍 {{ .LikeCount }} | 👎 {{ .DislikeCount }}
+        </div>
         {{ if and $.IsAuthenticated (eq $.UserID .UserID) }}
-        <a href="/posts/edit/{{ .ID }}" class="button">Edit</a>
+        <a href="/posts/edit/{{ .ID }}" class="button-post-list">Edit</a>
         <form action="/posts/delete/{{ .ID }}" method="POST" style="display: inline;">
-          <button type="submit" class="button danger">Trash</button>
+          <button type="submit" class="button-post-list danger">Trash</button>
         </form>
         {{ end }}
-        <span class="likes-dislikes">
-          👍 {{ .LikeCount }} | 👎 {{ .DislikeCount }}
-        </span>
         {{ end }}
       </div>
     </article>
