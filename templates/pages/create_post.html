@@ -10,17 +10,18 @@
         <select name="category_id" id="category" required class="styled-select">
           <option value="">Select a Category</option>
           {{range .Categories}}
-            <option value="{{.ID}}" {{if and $.IsEdit (eq .ID $.Post.CategoryID)}}selected{{end}}>{{.Name}}</option>
+            <option value="{{.ID}}" {{if or (and $.IsEdit (eq .ID $.Post.CategoryID)) (and (not $.IsEdit) (eq .ID $.CategoryID))}}selected{{end}}>{{.Name}}</option>
           {{end}}
         </select>
       </div>
 
       <div class="form-group">
-        <input type="text" name="title" id="title" maxlength="300" required placeholder="Title" value="{{if .IsEdit}}{{.Post.Title}}{{end}}"> 
+        <input type="text" name="title" id="title" maxlength="300" required placeholder="Title"
+        value="{{if .IsEdit}}{{.Post.Title}}{{end}}">
       </div>
 
       <div class="form-group">
-        <textarea name="content" id="content" rows="8" placeholder="Body text" required>{{if .IsEdit}}{{.Post.Content}}{{end}}</textarea>
+        <textarea name="content" id="content" rows="8" placeholder="Body text" required>{{if .IsEdit}}{{.Post.Content}}{{else}}{{.Content}}{{end}}</textarea>
       </div>
 
       <div class="button-wrapper">

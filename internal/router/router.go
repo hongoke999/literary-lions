@@ -31,8 +31,10 @@ func RegisterRoutes(mux *http.ServeMux) {
 
 	mux.Handle("/posts/like/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.LikePostHandler))))
 	mux.Handle("/posts/dislike/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.DislikePostHandler))))
+	mux.Handle("/posts/report/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.ReportPostHandler))))
 	mux.Handle("/comments/like/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.LikeCommentHandler))))
 	mux.Handle("/comments/dislike/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.DislikeCommentHandler))))
+	mux.Handle("/comments/report/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.ReportCommentHandler))))
 	mux.Handle("/comments/edit/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.EditCommentHandler))))
 	mux.Handle("/comments/delete/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.DeleteCommentHandler))))
 
@@ -52,6 +54,9 @@ func RegisterRoutes(mux *http.ServeMux) {
 		w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 		fs.ServeHTTP(w, r)
 	})))
+
+	mux.Handle("/favicon.ico", http.StripPrefix("/",
+	http.FileServer(http.Dir("static"))))
 
 		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {

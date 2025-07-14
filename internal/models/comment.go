@@ -1,8 +1,10 @@
 package models
 
 import (
+	"database/sql"
 	"literary-lions/internal/db"
 	"time"
+	"errors"
 )
 
 type Comment struct {
@@ -16,10 +18,15 @@ type Comment struct {
     CreatedAt time.Time
     Likes int
     Dislikes int
+	Context string `gorm:"-"`
 }
 
 func (c *Comment) NetScore() int {
     return c.Likes - c.Dislikes
+}
+
+func (c *Comment) Timestamp() string {
+	return c.CreatedAt.Format("Jan 2, 2006")
 }
 
 
@@ -32,6 +39,7 @@ func CreateComment(postID, userID int, content string) error {
 
 func GetCommentByID(commentID int) (*Comment, error) {
 	var c Comment
+	var avatar sql.NullString
 	err := db.DB.QueryRow(`
 		SELECT 
 			c.id, c.post_id, c.user_id, c.content, c.created_at,
@@ -42,11 +50,17 @@ func GetCommentByID(commentID int) (*Comment, error) {
 		JOIN users u ON c.user_id = u.id
 		WHERE c.id = ?`, commentID).Scan(
 			&c.ID, &c.PostID, &c.UserID, &c.Content, &c.CreatedAt,
-			&c.Username, &c.UserAvatar,
+			&c.Username, &avatar,
 			&c.Likes, &c.Dislikes,
 	)
 	if err != nil {
 		return nil, err
+	}
+
+		if avatar.Valid {
+		c.UserAvatar = avatar.String
+	} else {
+		c.UserAvatar = ""
 	}
 	return &c, nil
 }
@@ -69,6 +83,7 @@ func DeleteComment(commentID, userID int) error {
     return err
 }
 
+/*
 func GetCommentsByPost(postID int) ([]Comment, error) {
 	rows, err := db.DB.Query(`
 		SELECT 
@@ -100,6 +115,51 @@ func GetCommentsByPost(postID int) ([]Comment, error) {
 	}
 	return comments, nil
 }
+*/
+
+func GetCommentsByPost(postID int) ([]Comment, error) {
+	rows, err := db.DB.Query(`
+		SELECT 
+			c.id, c.post_id, c.user_id, c.content, c.created_at,
+			u.username, u.avatar_url,
+			(SELECT COUNT(*) FROM likes WHERE target_type = 'comment' AND target_id = c.id AND is_like = 1) as likes,
+			(SELECT COUNT(*) FROM likes WHERE target_type = 'comment' AND target_id = c.id AND is_like = 0) as dislikes
+		FROM comments c
+		JOIN users u ON c.user_id = u.id
+		WHERE c.post_id = ?
+		ORDER BY c.created_at`, postID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var comments []Comment
+	for rows.Next() {
+		var c Comment
+		var avatar sql.NullString // temporary safe holder for avatar_url
+
+		err = rows.Scan(
+			&c.ID, &c.PostID, &c.UserID, &c.Content, &c.CreatedAt,
+			&c.Username, &avatar,
+			&c.Likes, &c.Dislikes,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		// Safely assign avatar string
+		if avatar.Valid {
+			c.UserAvatar = avatar.String
+		} else {
+			c.UserAvatar = "" // or "/static/img/default_avatar.png"
+		}
+
+		comments = append(comments, c)
+	}
+
+	return comments, nil
+}
+
 
 func CountCommentsForPost(postID int) (int, error) {
 	var count int
@@ -108,4 +168,19 @@ func CountCommentsForPost(postID int) (int, error) {
 		return 0, err
 	}
 	return count, nil
+}
+
+func GetPostIDForComment(commentID int) (int, error) {
+	row := db.DB.QueryRow("SELECT post_id FROM comments WHERE id = ?", commentID)
+
+	var postID int
+	err := row.Scan(&postID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return 0, errors.New("comment not found")
+		}
+		return 0, err
+	}
+
+	return postID, nil
 }

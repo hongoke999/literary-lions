@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"literary-lions/internal/db"
 	"time"
+	"log"
 )
 
 type User struct {
@@ -87,8 +88,16 @@ func GetUserByID(id int) (*User, error) {
 	}
 	
 	// Convert NullString to regular string
-	u.Bio = bio.String
-	u.AvatarURL = avatarURL.String
+	if bio.Valid {
+		u.Bio = bio.String
+	}
+	if avatarURL.Valid {
+		u.AvatarURL = avatarURL.String
+	}
+	if !avatarURL.Valid {
+		log.Printf("NULL avatar for user %d", u.ID)
+	}
+
 	
 	return &u, nil
 }
@@ -259,6 +268,7 @@ func GetProfilePosts(userID int, view, sort string) ([]Post, error) {
 		if updatedAt.Valid {
 			p.UpdatedAt = &updatedAt.Time
 		}
+		p.IsOwner = true
 		p.AuthorAvatar = user.AvatarURL
 		posts = append(posts, p)
 	}
@@ -298,11 +308,17 @@ func GetProfileComments(userID int, sort string) ([]Comment, error) {
 	var comments []Comment
 	for rows.Next() {
 		var c Comment
-		err := rows.Scan(&c.ID, &c.Content, &c.CreatedAt, &c.UserID, &c.Username, &c.UserAvatar, &c.PostID, &c.Likes, &c.Dislikes)
+		var avatar sql.NullString // 🛡️ Null-safe holder
+		err := rows.Scan(&c.ID, &c.Content, &c.CreatedAt, &c.UserID, &c.Username, &avatar, &c.PostID, &c.Likes, &c.Dislikes)
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan comment: %w", err)
 		}
 
+		if avatar.Valid {
+			c.UserAvatar = avatar.String
+		} else {
+			c.UserAvatar = "" // or fallback
+		}
 		post, err := GetPostByID(c.PostID)
 		if err == nil {
 			c.PostTitle = post.Title

@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"time"
+	"strconv"
 
 	"github.com/google/uuid"
 )
@@ -61,14 +62,22 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	if email == "" || username == "" || password == "" {
 		data["Flash"] = "All fields are required"
 		data["FlashType"] = "error"
-		ui.Render(w, layout, data)
+		if layout == "index" {
+			RenderIndexPage(w, r, data)
+		} else {
+			ui.Render(w, layout, data)
+		}
 		return
 	}
 
 	if userExists(email, username) {
 		data["Flash"] = "Email or username already exists"
 		data["FlashType"] = "error"
-		ui.Render(w, layout, data)
+		if layout == "index" {
+			RenderIndexPage(w, r, data)
+		} else {
+			ui.Render(w, layout, data)
+		}
 		return
 	}
 
@@ -99,9 +108,11 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Failed to send verification email: %v", err)
 	}
 
-	SetFlashMessage(w, "Registration successful! Please check your email to verify your account.", "success")
-	http.Redirect(w, r, "/login?justRegistered=1", http.StatusSeeOther)
-
+	data["ShowSuccessModal"] = true
+	data["Title"] = "Registration successfull"
+	data["Flash"] = "Registration successful! Please check your email to verify your account."
+	data["FlashType"] = "success"
+	ui.Render(w, "login", data)
 }
 
 
@@ -126,8 +137,11 @@ func VerifyEmailHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	SetFlashMessage(w, "Email verified successfully! You can now log in.", "success")
-	http.Redirect(w, r, "/login", http.StatusSeeOther)
+	data := map[string]interface{}{
+		"Flash": "Email verified successfully! You can now log in.",
+		"FlashType": "success",
+	}
+	ui.Render(w, "login", data)
 }
 
 
@@ -151,16 +165,17 @@ func ForgotPasswordHandler(w http.ResponseWriter, r *http.Request) {
 
 	email := r.FormValue("email")
 	if email == "" {
-		SetFlashMessage(w, "Email is required", "error")
-		http.Redirect(w, r, "/forgot-password", http.StatusSeeOther)
+		data["Flash"] = "Email is required"
+		data["FlashType"] = "error"
+		ui.Render(w, "forgot_password", data)
 		return
 	}
 
 	user, err := models.GetUserByEmail(email)
 	if err != nil {
-		// Still redirect with success message — don't leak account existence
-		SetFlashMessage(w, "If an account with that email exists, a password reset link has been sent.", "success")
-		http.Redirect(w, r, "/forgot-password", http.StatusSeeOther)
+		data["Flash"] = "If an account with that email exists, a password reset link has been sent."
+		data["FlashType"] = "success"
+		ui.Render(w, "forgot_password", data)
 		return
 	}
 
@@ -176,8 +191,9 @@ func ForgotPasswordHandler(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Failed to send password reset email: %v", err)
 	}
 
-	SetFlashMessage(w, "If an account with that email exists, a password reset link has been sent.", "success")
-	http.Redirect(w, r, "/forgot-password", http.StatusSeeOther)
+	data["Flash"] = "If an account with that email exists, a password reset link has been sent."
+	data["FlashType"] = "success"
+	ui.Render(w, "forgot_password", data)
 }
 
 
@@ -213,14 +229,16 @@ func ResetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	data["Token"] = token
 
 	if newPassword == "" || confirmPassword == "" {
-		SetFlashMessage(w, "Both password fields are required", "error")
-		http.Redirect(w, r, "/reset-password", http.StatusSeeOther)
+		data["Flash"] = "Both password fields are required"
+		data["FlashType"] = "error"
+		ui.Render(w, "reset_password", data)
 		return
 	}
 
 	if newPassword != confirmPassword {
-		SetFlashMessage(w, "Passwords do not match", "error")
-		http.Redirect(w, r, "/reset-password", http.StatusSeeOther)
+		data["Flash"] = "Passwords do not match"
+		data["FlashType"] = "error"
+		ui.Render(w, "reset_password", data)
 		return
 	}
 
@@ -242,8 +260,9 @@ func ResetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	SetFlashMessage(w, "Your password has been reset. You can now log in.", "success")
-	http.Redirect(w, r, "/login", http.StatusSeeOther)
+	data["Flash"] = "Your password has been reset. You can now log in."
+	data["FlashType"] = "success"
+	ui.Render(w, "login", data)
 }
 
 
@@ -256,16 +275,8 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	data := make(map[string]interface{})
 
-	if r.URL.Query().Get("justRegistered") == "1" {
-		data["Title"] = "Registration Successful"
-		data["ShowSuccessModal"] = true
-		
-	} else {
-		data["Title"] = "Login"
-		data["ShowLoginModal"] = true
-	}
-	
-
+	data["Title"] = "Login"
+	data["ShowLoginModal"] = true
 
 	if layout == "login" {
 		data["Layout"] = "login"
@@ -290,7 +301,11 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 	if email == "" || password == "" {
 		data["Flash"] = "Email and password are required"
 		data["FlashType"] = "error"
-		ui.Render(w, layout, data)
+		if layout == "index" {
+			RenderIndexPage(w, r, data)
+		} else {
+			ui.Render(w, layout, data)
+		}
 		return
 	}
 
@@ -298,14 +313,22 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil || !CheckPasswordHash(password, user.PasswordHash) {
 		data["Flash"] = "Invalid credentials"
 		data["FlashType"] = "error"
-		ui.Render(w, layout, data)
+		if layout == "index" {
+			RenderIndexPage(w, r, data)
+		} else {
+			ui.Render(w, layout, data)
+		}
 		return
 	}
 
 	if !user.IsVerified {
 		data["Flash"] = "Please verify your email before logging in"
 		data["FlashType"] = "error"
-		ui.Render(w, layout, data)
+		if layout == "index" {
+			RenderIndexPage(w, r, data)
+		} else {
+			ui.Render(w, layout, data)
+		}
 		return
 	}
 
@@ -320,9 +343,13 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		Expires:  time.Now().Add(24 * time.Hour),
 	})
 
-	// ✅ Set success flash and redirect to home
-	SetFlashMessage(w, "Login successful! Welcome back, " + user.Username + "!", "success")
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	
+
+	data["ShowLoginModal"] = false
+	data["User"] = user
+	data["Flash"] = "Login successful! Welcome back, " + user.Username + "!"
+	data["FlashType"] = "success"
+	RenderIndexPage(w, r, data)
 }
 
 
@@ -340,9 +367,12 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 			Expires: time.Unix(0, 0),
 		})
 	}
+	
+	data := make(map[string]interface{})
 
-	SetFlashMessage(w, "You have been successfully logged out.", "success")
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	data["Flash"] = "You have been successfully logged out."
+	data["FlashType"] = "success"
+	RenderIndexPage(w, r, data)
 }
 
 // now redundant
@@ -411,4 +441,68 @@ func userExists(email, username string) bool {
 
 func IsAuthenticated(r *http.Request) bool {
 	return UserIDFromRequest(r) != 0
+}
+
+func RenderIndexPage(w http.ResponseWriter, r *http.Request, data map[string]interface{}) {
+	if data == nil {
+	data = make(map[string]interface{})
+	}
+
+	
+	categoryID, _ := strconv.Atoi(r.URL.Query().Get("category"))
+	filter := r.URL.Query().Get("filter")
+	sort := r.URL.Query().Get("sort")
+
+	user := GetCurrentUser(r)
+	userID := GetUserID(user)
+
+	categories, err := models.GetAllCategories()
+	if err != nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch categories", err))
+		return
+	}
+
+	categoryMap := make(map[int]models.Category)
+	for _, cat := range categories {
+		categoryMap[cat.ID] = cat
+	}
+
+	posts, err := models.GetPostsWithFilters(userID, categoryID, filter, sort)
+	if err != nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch posts", err))
+		return
+	}
+
+	for i := range posts {
+		if u, err := models.GetUserByID(posts[i].UserID); err == nil {
+			posts[i].AuthorAvatar = u.AvatarURL
+		}
+		posts[i].Timestamp = posts[i].CreatedAt.Format("Jan 2, 2006")
+		if count, err := models.CountCommentsForPost(posts[i].ID); err == nil {
+			posts[i].CommentCount = count
+		}
+		if cat, ok := categoryMap[posts[i].CategoryID]; ok {
+			posts[i].CategoryName = cat.Name
+		}
+	}
+	
+	for i := range posts {
+    posts[i].Context = "index"
+	}
+
+
+	data["Title"] = "All Posts"
+	data["Posts"] = posts
+	data["Categories"] = categories
+	data["CategoryMap"] = categoryMap
+	data["CurrentCategory"] = categoryID
+	data["CurrentFilter"] = filter
+	data["CurrentSort"] = sort
+	data["Context"] = "index"
+
+	if user != nil {
+		data["User"] = user
+	}
+
+	ui.Render(w, "index", data)
 }

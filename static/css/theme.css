@@ -523,6 +523,132 @@ input, button {
 }
 
 /* =======================
+   Shared Comment Block Styles
+======================= */
+
+.comment-card {
+  position: relative;
+  padding: 8px 16px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: rgb(219, 228, 233);
+}
+
+.comment-card::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.098);
+  pointer-events: none;
+}
+
+.comment-card:last-child::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.098);
+  pointer-events: none;
+}
+
+.comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.85em;
+  color: rgba(183, 202, 212, 0.84);
+}
+
+.comment-user-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.comment-username {
+  color: white;
+}
+
+.comment-body {
+  font-size: 0.95em;
+  color: rgb(183, 202, 212);
+  line-height: 1.5;
+  max-height: 120px;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 4px 0;
+}
+
+.comment-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9em;
+  color: rgb(183, 202, 212);
+}
+
+.post-ref {
+  color: white;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.post-ref:hover {
+  text-decoration: underline;
+}
+
+.card {
+    background: rgba(0, 0, 0, 0);
+    border: 1px transparent;
+    border-radius: 6px;
+    padding: 4px 16px 4px 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75em;
+    font-size: 14px;
+    margin: 4px 0 4px 0;
+    position: relative;
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.098); /* adjust based on theme */
+  pointer-events: none;
+}
+.card:last-child::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.098); /* match the theme */
+  pointer-events: none;
+}
+
+.card:hover {
+  background-color: rgb(24, 28, 31);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* =======================
    Modals
 ======================= */
 .modal-toggle {
@@ -544,7 +670,7 @@ input, button {
     background: rgba(0, 0, 0, 0.5);
     justify-content: center;
     align-items: center;
-    
+    z-index: 900;
 }
 
 .modal-content {
@@ -912,3 +1038,107 @@ align-items: center;
   color: rgb(144, 169, 253);
 }
 
+/* =======================
+  Post-card Modals
+======================= */
+
+.modal-p {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  justify-content: center;
+  align-items: center;
+  z-index: 900;
+}
+
+.modal-toggle:checked + .modal-p {
+  display: flex;
+}
+
+.modal-overlay-p {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.2);
+  z-index: 99;
+}
+
+.modal-box-p {
+  background-color: rgb(24, 28, 31);
+  border-radius: 16px;
+  padding: 2em;
+  color: white;
+  max-width: 420px;
+  width: 90%;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  z-index: 1000;
+}
+
+.modal-box-p p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.modal-actions-p {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1em;
+  margin-top: 2em;
+}
+
+.button-p {
+  padding: 0.75em 1.5em;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  background-color: rgb(51, 61, 66);
+  color: white;
+  transition: background-color 0.2s ease;
+}
+
+.button-p:hover {
+  background-color: rgb(67, 77, 83);
+}
+
+.button-p.cancel {
+  background-color: rgb(42, 50, 54);
+}
+
+.button-p.cancel:hover {
+  background-color: rgb(61, 71, 76);
+}
+
+.button-p.danger {
+  background-color: rgb(174, 44, 0);
+}
+
+.button-p.danger:hover {
+  background-color: rgb(194, 64, 20);
+}
+
+.dropdown-item-i {
+  display: block;
+  align-items: center;
+  font-size: 14px;
+  padding: 8px 16px !important;
+  text-align: left;
+  background-color: transparent;
+  color: rgb(139, 162, 173);
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.dropdown-item-i:hover {
+  background-color: rgb(51, 61, 66); /* same as .styled-select:hover */
+}
+
+.dropdown-item-i:active {
+  background-color: rgb(67, 77, 83); /* same as .styled-select:active */
+}

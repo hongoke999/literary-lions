@@ -28,6 +28,7 @@ type Post struct {
     AuthorAvatar  string // via GetUserByID
     CommentCount  int    // via helper
     Timestamp string // optional, if needed for display
+    Context string `gorm:"-"`
 }
 
 func (p *Post) NetScore() int {

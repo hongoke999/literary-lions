@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"log"
 )
 
 func LikePostHandler(w http.ResponseWriter, r *http.Request) {
@@ -17,6 +18,7 @@ func DislikePostHandler(w http.ResponseWriter, r *http.Request) {
     handlePostReaction(w, r, false)
 }
 
+/*
 func handlePostReaction(w http.ResponseWriter, r *http.Request, isLike bool) {
     referer := r.Referer()
 	if referer == "" {
@@ -55,6 +57,73 @@ func handlePostReaction(w http.ResponseWriter, r *http.Request, isLike bool) {
     
 	http.Redirect(w, r, referer, http.StatusSeeOther)
 }
+*/
+
+func handlePostReaction(w http.ResponseWriter, r *http.Request, isLike bool) {
+	// NEW: Parse context from form data
+	context := r.FormValue("context")
+
+	user := auth.UserFromRequest(r)
+	if user == nil {
+		// MODERNIZED: Prepare data and render page instead of redirecting
+		data := map[string]interface{}{
+			"Flash": "Log in to like/dislike posts",
+			"FlashType":    "error",
+		}
+		renderContextPage(w, r, context, 0, data) // postID not needed if unauthenticated
+		return
+	}
+
+	// UNCHANGED: Extract post ID from the URL
+	postID, err := extractIDFromPath(r.URL.Path, func() string {
+		if isLike {
+			return "like"
+		}
+		return "dislike"
+	}())
+	if err != nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusBadRequest, "Invalid post ID", err))
+		return
+	}
+
+	post, err := models.GetPostByID(postID)
+	if err != nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Post not found", err))
+		return
+	}
+	if post.UserID == user.ID {
+		renderContextPage(w, r, context, postID, map[string]interface{}{})
+		return
+	}
+
+
+	// UNCHANGED: Perform the like/dislike action
+	err = models.SetLike(user.ID, "post", postID, isLike)
+	if err != nil {
+		// MODERNIZED: Inject error flash into data and re-render
+		data := map[string]interface{}{
+			"Flash": "Failed to process your reaction",
+			"FlashType":    "error",
+		}
+		renderContextPage(w, r, context, postID, data)
+		return
+	}
+
+	// MODERNIZED: Success flash message into data
+	msg := "Post disliked"
+	if isLike {
+		msg = "Post liked"
+	}
+
+	data := map[string]interface{}{
+		"Flash": msg,
+		"FlashType":    "success",
+	}
+
+	// MODERNIZED: Render page based on context instead of redirect
+	renderContextPage(w, r, context, postID, data)
+}
+
 
 
 func LikeCommentHandler(w http.ResponseWriter, r *http.Request) {
@@ -65,6 +134,7 @@ func DislikeCommentHandler(w http.ResponseWriter, r *http.Request) {
     handleCommentReaction(w, r, false)
 }
 
+/*
 func handleCommentReaction(w http.ResponseWriter, r *http.Request, isLike bool) {
 
     referer := r.Referer()
@@ -104,13 +174,164 @@ func handleCommentReaction(w http.ResponseWriter, r *http.Request, isLike bool) 
     
 	http.Redirect(w, r, referer, http.StatusSeeOther)
 }
+*/
+
+func handleCommentReaction(w http.ResponseWriter, r *http.Request, isLike bool) {
+	// Parse context from form input
+	context := r.FormValue("context")
+	if context == "" {
+		context = "index" // default context if missing
+	}
+
+	data := map[string]interface{}{}
+	user := auth.UserFromRequest(r)
+	if user == nil {
+		data["Flash"] = map[string]string{
+			"Message": "Log in to like/dislike comments",
+			"Type":    "error",
+		}
+		renderContextPage(w, r, context, 0, data)
+		return
+	}
+
+	commentID, err := extractIDFromPath(r.URL.Path, func() string {
+		if isLike {
+			return "like"
+		}
+		return "dislike"
+	}())
+	if err != nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusBadRequest, "Invalid comment ID", err))
+		return
+	}
+
+	comment, err := models.GetCommentByID(commentID)
+	if err != nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Comment not found", err))
+		return
+	}
+	if comment.UserID == user.ID {
+		renderContextPage(w, r, context, commentID, map[string]interface{}{})
+		return
+	}
+
+
+	err = models.SetLike(user.ID, "comment", commentID, isLike)
+	if err != nil {
+		data["Flash"] = map[string]string{
+			"Message": "Failed to process your reaction",
+			"Type":    "error",
+		}
+		renderContextPage(w, r, context, 0, data)
+		return
+	}
+
+	data["Flash"] = map[string]string{
+		"Message": func() string {
+			if isLike {
+				return "Comment liked"
+			}
+			return "Comment disliked"
+		}(),
+		"Type": "success",
+	}
+
+	renderContextPage(w, r, context, 0, data)
+}
+
 
 func extractIDFromPath(path, action string) (int, error) {
     parts := strings.Split(path, "/")
+	log.Println("DEBUG extractIDFromPath:")
+    log.Println("  Path:", path)
+    log.Println("  Action:", action)
+    log.Println("  Parts:", parts)
     for i, part := range parts {
         if part == action && i+1 < len(parts) {
             return strconv.Atoi(parts[i+1])
+			log.Println("  Matched at index", i, "→ trying to parse", parts[i+1])
         }
     }
+	log.Println("  Failed to extract ID")
     return 0, strconv.ErrSyntax
+}
+
+func ReportPostHandler(w http.ResponseWriter, r *http.Request) {
+	user := auth.UserFromRequest(r)
+	context := r.FormValue("context")
+
+	postID, err := extractIDFromPath(r.URL.Path, "report")
+	if err != nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusBadRequest, "Invalid post ID", err))
+		return
+	}
+
+	if user == nil {
+		data := map[string]interface{}{
+			"Flash":     "You must be logged in to report a post.",
+			"FlashType": "error",
+		}
+		renderContextPage(w, r, context, postID, data)
+		return
+	}
+
+	// Fake report success – no DB call
+	data := map[string]interface{}{
+		"Flash":     "Post reported.",
+		"FlashType": "success",
+	}
+	renderContextPage(w, r, context, postID, data)
+}
+
+func ReportCommentHandler(w http.ResponseWriter, r *http.Request) {
+	user := auth.UserFromRequest(r)
+	context := r.FormValue("context")
+
+	commentID, err := extractIDFromPath(r.URL.Path, "report")
+	if err != nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusBadRequest, "Invalid comment ID", err))
+		return
+	}
+
+	// Fetch post ID associated with the comment
+	postID, err := models.GetPostIDForComment(commentID)
+	if err != nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to find parent post", err))
+		return
+	}
+
+	if user == nil {
+		data := map[string]interface{}{
+			"Flash":     "You must be logged in to report a comment.",
+			"FlashType": "error",
+		}
+		renderContextPage(w, r, context, postID, data)
+		return
+	}
+
+	// Fake report success – no DB call
+	data := map[string]interface{}{
+		"Flash":     "Comment reported.",
+		"FlashType": "success",
+	}
+	renderContextPage(w, r, context, postID, data)
+}
+
+
+
+func renderContextPage(w http.ResponseWriter, r *http.Request, context string, postID int, data map[string]interface{}) {
+	switch context {
+	case "index":
+		auth.RenderIndexPage(w, r, data) // existing render logic for index page
+
+	case "profile":
+		RenderProfilePage(w, r, data) // profile page logic (likely uses auth info)
+
+	case "post":
+		RenderPostDetailPage(w, r, postID, data) // post detail view requires post ID
+
+	default:
+		// Fallback: render 400 error if context is unknown
+		errors.HandleError(w, errors.NewHTTPError(http.StatusBadRequest, "Unknown rendering context", nil))
+	}
 }

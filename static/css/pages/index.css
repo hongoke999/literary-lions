@@ -65,30 +65,7 @@
 }
 
 
-.dropdown-item-i {
-  display: block;
-  align-items: center;
-  font-size: 14px;
-  padding: 8px 16px !important;
-  text-align: left;
-  background-color: transparent;
-  color: rgb(139, 162, 173);
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-  box-sizing: border-box;
-  width: 100%;
-}
 
-.dropdown-item-i:hover {
-  background-color: rgb(51, 61, 66); /* same as .styled-select:hover */
-}
-
-.dropdown-item-i:active {
-  background-color: rgb(67, 77, 83); /* same as .styled-select:active */
-}
 
 .dropdown-menu-box {
   position: absolute;

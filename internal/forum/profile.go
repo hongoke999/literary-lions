@@ -15,7 +15,7 @@ import (
 
 )
 
-
+/*
 func ProfileHandler(w http.ResponseWriter, r *http.Request) {
 	user := auth.UserFromRequest(r)
 	if user == nil {
@@ -95,7 +95,37 @@ func ProfileHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	ui.Render(w, "profile", data)
 }
+*/
 
+func ProfileHandler(w http.ResponseWriter, r *http.Request) {
+	user := auth.UserFromRequest(r)
+	if user == nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusUnauthorized, "Unauthorized", nil))
+		return
+	}
+
+	view := r.URL.Query().Get("view")
+	if view == "" {
+		view = "overview"
+	}
+	sort := r.URL.Query().Get("sort")
+	if sort == "" {
+		sort = "new"
+	}
+	editMode := r.URL.Query().Get("edit") == "true"
+
+	data := map[string]interface{}{
+		"User":       user,
+		"ActiveView": view,
+		"Sort":       sort,
+		"EditMode":   editMode,
+	}
+
+	RenderProfilePage(w, r, data)
+}
+
+
+/*
 func UpdateProfileHandler(w http.ResponseWriter, r *http.Request) {
 	user := auth.UserFromRequest(r)
 	if user == nil {
@@ -209,102 +239,295 @@ func UpdateProfileHandler(w http.ResponseWriter, r *http.Request) {
 	auth.SetFlashMessage(w, "Profile updated succesfully", "success")
 	http.Redirect(w, r, "/profile?edit=true", http.StatusSeeOther)
 }
+*/
+
+func UpdateProfileHandler(w http.ResponseWriter, r *http.Request) {
+	user := auth.UserFromRequest(r)
+	if user == nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusUnauthorized, "Unauthorized", nil))
+		return
+	}
+	userID := user.ID
+
+	if r.Method != http.MethodPost {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusMethodNotAllowed, "Method not allowed", nil))
+		return
+	}
+
+	err := r.ParseMultipartForm(10 << 20) // 10MB
+	if err != nil {
+		data := map[string]interface{}{
+			"EditMode":  true,
+			"Flash":     fmt.Sprintf("Failed to parse form data: %v", err),
+			"FlashType": "error",
+			"User":      user,
+		}
+		RenderProfilePage(w, r, data)
+		return
+	}
+
+	bio := r.FormValue("bio")
+	removeAvatar := r.FormValue("remove_avatar") == "true"
+
+	var avatarURL string
+	file, handler, err := r.FormFile("avatar")
+	if err == nil {
+		defer file.Close()
+
+		if handler.Size > 2<<20 {
+			data := map[string]interface{}{
+				"EditMode":  true,
+				"Flash":     "Avatar too large (max 2MB)",
+				"FlashType": "error",
+				"User":      user,
+			}
+			RenderProfilePage(w, r, data)
+			return
+		}
+
+		allowedTypes := map[string]bool{
+			"image/jpeg": true,
+			"image/png":  true,
+			"image/gif":  true,
+		}
+		if !allowedTypes[handler.Header.Get("Content-Type")] {
+			data := map[string]interface{}{
+				"EditMode":  true,
+				"Flash":     "Only JPG, PNG, or GIF images allowed",
+				"FlashType": "error",
+				"User":      user,
+			}
+			RenderProfilePage(w, r, data)
+			return
+		}
+
+		ext := filepath.Ext(handler.Filename)
+		newFilename := fmt.Sprintf("avatar_%d%s", userID, ext)
+		uploadDir := "./static/uploads"
+		if _, err := os.Stat(uploadDir); os.IsNotExist(err) {
+			os.MkdirAll(uploadDir, 0755)
+		}
+
+		filePath := filepath.Join(uploadDir, newFilename)
+		dst, err := os.Create(filePath)
+		if err != nil {
+			data := map[string]interface{}{
+				"EditMode":  true,
+				"Flash":     "Failed to save avatar",
+				"FlashType": "error",
+				"User":      user,
+			}
+			RenderProfilePage(w, r, data)
+			return
+		}
+		defer dst.Close()
+
+		if _, err := io.Copy(dst, file); err != nil {
+			data := map[string]interface{}{
+				"EditMode":  true,
+				"Flash":     "Failed to save avatar",
+				"FlashType": "error",
+				"User":      user,
+			}
+			RenderProfilePage(w, r, data)
+			return
+		}
+
+		avatarURL = "/static/uploads/" + newFilename
+		removeAvatar = false
+	} else if err != http.ErrMissingFile {
+		data := map[string]interface{}{
+			"EditMode":  true,
+			"Flash":     "Error processing avatar",
+			"FlashType": "error",
+			"User":      user,
+		}
+		RenderProfilePage(w, r, data)
+		return
+	}
+
+	tx, err := db.DB.Begin()
+	if err != nil {
+		data := map[string]interface{}{
+			"EditMode":  true,
+			"Flash":     "Database error",
+			"FlashType": "error",
+			"User":      user,
+		}
+		RenderProfilePage(w, r, data)
+		return
+	}
+	defer tx.Rollback()
+
+	if removeAvatar && user.AvatarURL != "" {
+		filePath := filepath.Join(".", user.AvatarURL)
+		if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
+			data := map[string]interface{}{
+				"EditMode":  true,
+				"Flash":     "Failed to remove avatar",
+				"FlashType": "error",
+				"User":      user,
+			}
+			RenderProfilePage(w, r, data)
+			return
+		}
+		avatarURL = ""
+	}
+
+	if avatarURL != "" || removeAvatar {
+		_, err = tx.Exec(`UPDATE users SET bio = ?, avatar_url = ? WHERE id = ?`, bio, avatarURL, userID)
+	} else {
+		_, err = tx.Exec(`UPDATE users SET bio = ? WHERE id = ?`, bio, userID)
+	}
+	if err != nil {
+		data := map[string]interface{}{
+			"EditMode":  true,
+			"Flash":     "Failed to update profile",
+			"FlashType": "error",
+			"User":      user,
+		}
+		RenderProfilePage(w, r, data)
+		return
+	}
+
+	if err := tx.Commit(); err != nil {
+		data := map[string]interface{}{
+			"EditMode":  true,
+			"Flash":     "Failed to save changes",
+			"FlashType": "error",
+			"User":      user,
+		}
+		RenderProfilePage(w, r, data)
+		return
+	}
+
+	// ✅ Update in-memory user object
+	if avatarURL != "" || removeAvatar {
+		user.AvatarURL = avatarURL
+	}
+	user.Bio = bio
+
+	data := map[string]interface{}{
+		"EditMode":  false,
+		"Flash":     "Profile updated successfully",
+		"FlashType": "success",
+		"User":      user,
+	}
+	RenderProfilePage(w, r, data)
+}
+
+
 
 
 // Enhanced renderProfilePage helper
-/*
-func renderProfilePage(w http.ResponseWriter, userID int, editMode bool, errorMsg, successMsg string) {
-	user, err := models.GetUserByID(userID)
-	if err != nil {
-			ui.Render(w, "error.html", map[string]interface{}{
-					"Error":          "Failed to fetch user data",
-					"IsAuthenticated": currentUserID != 0,
-			})
-			return
+
+func RenderProfilePage(w http.ResponseWriter, r *http.Request, data map[string]interface{}) {
+	if data == nil {
+		data = make(map[string]interface{})
 	}
 
-	// Get user stats
-	postCount, err := models.CountUserPosts(profileUserID)
-	if err != nil {
-			ui.Render(w, "error.html", map[string]interface{}{
-					"Error":          "Failed to fetch post count",
-					"IsAuthenticated": currentUserID != 0,
-			})
-			return
+	// Extract user
+	user, ok := data["User"].(*models.User)
+	if !ok || user == nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusUnauthorized, "User not found in context", nil))
+		return
+	}
+	userID := user.ID
+
+	// Extract edit mode, view, and sort
+	editMode, _ := data["EditMode"].(bool)
+	view, _ := data["ActiveView"].(string)
+	if view == "" {
+		view = "overview"
+	}
+	sort, _ := data["Sort"].(string)
+	if sort == "" {
+		sort = "new"
 	}
 
-	commentCount, err := models.CountUserComments(profileUserID)
+	// Load posts
+	var posts []models.Post
+	var err error
+	switch view {
+	case "overview", "posts":
+		posts, err = models.GetProfilePosts(userID, view, sort)
+	case "liked":
+		posts, err = models.GetPostsWithFilters(userID, 0, "liked", sort)
+	case "drafts":
+		posts, err = models.GetPostsWithFilters(userID, 0, "drafts", sort)
+	case "trash":
+		posts, err = models.GetPostsWithFilters(userID, 0, "trash", sort)
+	}
 	if err != nil {
-			ui.Render(w, "error.html", map[string]interface{}{
-					"Error":          "Failed to fetch comment count",
-					"IsAuthenticated": currentUserID != 0,
-			})
-			return
+		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch posts", err))
+		return
 	}
 
-	likesReceived, err := models.CountUserReceivedLikes(profileUserID)
-	if err != nil {
-			ui.Render(w, "error.html", map[string]interface{}{
-					"Error":          "Failed to fetch likes count",
-					"IsAuthenticated": currentUserID != 0,
-			})
+	// Load comments
+	if view == "overview" || view == "comments" {
+		comments, err := models.GetProfileComments(userID, sort)
+		if err != nil {
+			errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch comments", err))
 			return
+		}
+
+		var commentData []map[string]interface{}
+		for _, c := range comments {
+			commentData = append(commentData, map[string]interface{}{
+				"ID":        c.ID,
+				"Username":  c.Username,
+				"Avatar":    c.UserAvatar,
+				"Content":   c.Content,
+				"CreatedAt": c.CreatedAt.Format("Jan 2, 2006"),
+				"Likes":     c.Likes,
+				"Dislikes":  c.Dislikes,
+				"UserID":    c.UserID,
+				"IsOwner":   user != nil && user.ID == c.UserID,
+				"PostID":    c.PostID,
+				"PostTitle": c.PostTitle,
+				"Context": 	 "profile",
+			})
+		}
+
+		data["Comments"] = commentData
+
 	}
 
-	// Get recent posts
-	recentPosts, err := models.GetRecentUserPosts(profileUserID, 5)
-	if err != nil {
-			ui.Render(w, "error.html", map[string]interface{}{
-					"Error":          "Failed to fetch recent posts",
-					"IsAuthenticated": currentUserID != 0,
-			})
-			return
-	}
-
-	// Get recent comments
-	recentComments, err := models.GetRecentUserComments(profileUserID, 5)
-	if err != nil {
-			ui.Render(w, "error.html", map[string]interface{}{
-					"Error":          "Failed to fetch recent comments",
-					"IsAuthenticated": currentUserID != 0,
-			})
-			return
-	}
-
-	// Get draft and trash counts (only for owner)
-	var draftCount, trashCount int
-	if isOwner {
-			draftCount, _ = models.CountUserDrafts(profileUserID)
-			trashCount, _ = models.CountUserTrash(profileUserID)
-	}
+	// Add counts and stats
+	postCount, _ := models.CountUserPosts(userID)
+	commentCount, _ := models.CountUserComments(userID)
+	likesReceived, _ := models.CountUserReceivedLikes(userID)
 
 	stats := map[string]interface{}{
-			"PostCount":      postCount,
-			"CommentCount":   commentCount,
-			"LikesReceived":  likesReceived,
+		"PostCount":     postCount,
+		"CommentCount":  commentCount,
+		"LikesReceived": likesReceived,
 	}
 
-	data := map[string]interface{}{
-			"Title":          "User Profile",
-			"User":           user,
-			"Stats":          stats,
-			"RecentPosts":    recentPosts,
-			"RecentComments": recentComments,
-			"IsAuthenticated": currentUserID != 0,
-			"DraftCount":     draftCount,
-			"TrashCount":     trashCount,
-			"EditMode":       editMode,
-			"IsProfilePage":  true,
-			"IsOwner":        isOwner,
+	// Flash messages
+	flashMsg, flashType := contextutil.GetFlashFromContext(r)
+	if flashMsg != "" {
+		data["Flash"] = flashMsg
+		data["FlashType"] = flashType
 	}
 
-	if errorMsg != "" {
-			data["Error"] = errorMsg
-	}
-	if successMsg != "" {
-			data["Success"] = successMsg
+	// Populate all necessary fields
+	for i := range posts {
+    posts[i].Context = "profile"
 	}
 
-	ui.Render(w, "profile.html", data)
+	data["Title"] = user.Username + "'s Profile"
+	data["User"] = user
+	data["Posts"] = posts
+	data["Stats"] = stats
+	data["EditMode"] = editMode
+	data["IsOwner"] = true
+	data["ActiveView"] = view
+	data["Sort"] = sort
+	data["IsProfilePage"] = true
+
+	data["Context"] = "profile"
+
+	ui.Render(w, "profile", data)
 }
-*/
+

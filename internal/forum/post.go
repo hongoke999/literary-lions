@@ -1,7 +1,6 @@
 package forum
 
 import (
-	"database/sql"
 	"fmt"
 	"literary-lions/internal/auth"
 	"literary-lions/internal/models"
@@ -15,6 +14,7 @@ import (
 )
 
 // GET /posts
+/*
 func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
 	categoryID, _ := strconv.Atoi(r.URL.Query().Get("category"))
 	filter := r.URL.Query().Get("filter")
@@ -86,7 +86,18 @@ func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
 
 	ui.Render(w, "index", data)
 }
+*/
 
+func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
+	flashMsg, flashType := contextutil.GetFlashFromContext(r)
+	data := make(map[string]interface{})
+
+	if flashMsg != "" {
+		data["Flash"] = flashMsg
+		data["FlashType"] = flashType
+	}
+	auth.RenderIndexPage(w, r, data)
+}
 
 // GET and POST /posts/create
 func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
@@ -96,28 +107,26 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	userID := user.ID
+	categories, err := models.GetAllCategories()
+	if err != nil {
+		log.Printf("Failed to fetch categories: %v", err)
+		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch categories", err))
+		return
+	}
+
+	data := map[string]interface{}{
+		"User":        user,
+		"Categories":  categories,
+		"Title":       "Create New Post",
+		"IsEdit":      false,
+	}
+	flashMsg, flashType := contextutil.GetFlashFromContext(r)
+	if flashMsg != "" {
+		data["Flash"] = flashMsg
+		data["FlashType"] = flashType
+	}
 
 	if r.Method == http.MethodGet {
-
-		categories, err := models.GetAllCategories()
-		if err != nil {
-			log.Printf("Failed to fetch categories: %v", err)
-			errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch categories", err))
-			return
-		}
-
-		data := map[string]interface{}{
-			"User":        user,
-			"Categories":  categories,
-			"Title":       "Create New Post",
-			"IsEdit":      false,
-		}
-		flashMsg, flashType := contextutil.GetFlashFromContext(r)
-		if flashMsg != "" {
-			data["Flash"] = flashMsg
-			data["FlashType"] = flashType
-		}
-
 		ui.Render(w, "create_post", data)
 		return
 	}
@@ -125,12 +134,16 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 	// Handle POST
 	title := r.FormValue("title")
 	content := r.FormValue("content")
+	data["Title"] = title
+	data["Content"] = content
 	categoryID, _ := strconv.Atoi(r.FormValue("category_id"))
+	data["CategoryID"] = categoryID
 	action := r.FormValue("action") // "publish" or "save_draft"
 
 	if title == "" || content == "" {
-		auth.SetFlashMessage(w, "Title and content required", "error")
-		http.Redirect(w, r, "/posts/create", http.StatusSeeOther)
+		data["Flash"] = "Title and content required"
+		data["FlashType"] = "error"
+		ui.Render(w, "create_post", data)
 		return
 	}
 
@@ -139,18 +152,21 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 		status = "draft"
 	}
 
-	err := models.CreatePost(userID, categoryID, title, content, status)
+	err = models.CreatePost(userID, categoryID, title, content, status)
 	if err != nil {
 		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to create post", err))
 		return
 	}
 
 	if status == "draft" {
-		auth.SetFlashMessage(w, "Post saved as a draft", "success")
+		data["Flash"] = "Post saved as draft"
+		data["FlashType"] = "success"
 	} else {
-	auth.SetFlashMessage(w, "Post has been published", "success")
+	data["Flash"] = "Post has been published"
+	data["FlashType"] = "success"
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+
+	auth.RenderIndexPage(w, r, data)
 }
 
 
@@ -171,35 +187,34 @@ func EditPostHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	post, err := models.GetPostByID(postID)
+	if err != nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusNotFound, "Post not found", err))
+		return
+	}
+
+	if post.UserID != userID {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusUnauthorized, "Unauthorized", nil))
+		return
+	}
+
+	categories, _ := models.GetAllCategories()
+
+	data := map[string]interface{}{
+		"Post":           post,
+		"Categories":     categories,
+		"Title":          "Edit Post",
+		"User":				user,
+		"IsEdit":         true,
+	}
+
+	flashMsg, flashType := contextutil.GetFlashFromContext(r)
+	if flashMsg != "" {
+		data["Flash"] = flashMsg
+		data["FlashType"] = flashType
+	}
+
 	if r.Method == http.MethodGet {
-		post, err := models.GetPostByID(postID)
-		if err != nil {
-			errors.HandleError(w, errors.NewHTTPError(http.StatusNotFound, "Post not found", err))
-			http.Error(w, "Post not found", http.StatusNotFound)
-			return
-		}
-
-		if post.UserID != userID {
-			errors.HandleError(w, errors.NewHTTPError(http.StatusUnauthorized, "Unauthorized", nil))
-			return
-		}
-
-		categories, _ := models.GetAllCategories()
-
-		data := map[string]interface{}{
-			"Post":           post,
-			"Categories":     categories,
-			"Title":          "Edit Post",
-			"User":				user,
-			"IsEdit":         true,
-		}
-
-		flashMsg, flashType := contextutil.GetFlashFromContext(r)
-		if flashMsg != "" {
-			data["Flash"] = flashMsg
-			data["FlashType"] = flashType
-		}
-
 		ui.Render(w, "create_post", data)
 		return
 	}
@@ -211,8 +226,9 @@ func EditPostHandler(w http.ResponseWriter, r *http.Request) {
 	action := r.FormValue("action") // "publish" or "save_draft"
 
 	if title == "" || content == "" {
-		auth.SetFlashMessage(w, "Title and content required", "error")
-		http.Redirect(w, r, fmt.Sprintf("/posts/edit/%d", postID), http.StatusSeeOther)
+		data["Flash"] =  "Title and content required"
+		data["FlashType"] = "error"
+		ui.Render(w, "create_post", data)
 		return
 	}
 
@@ -227,11 +243,88 @@ func EditPostHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	auth.SetFlashMessage(w, "Post has been edited", "success")
-	http.Redirect(w, r, fmt.Sprintf("/posts/%d", postID), http.StatusSeeOther)
+	comments, err := models.GetCommentsByPost(postID)
+	if err != nil {
+		log.Printf("Error fetching comments: %v", err)
+		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to load comments", err))
+		return
+	}
+
+	var commentData []map[string]interface{}
+	for _, c := range comments {
+		user, err := models.GetUserByID(c.UserID)
+		username := "unknown"
+		avatar := ""
+		if err == nil {
+			username = user.Username
+			avatar = user.AvatarURL
+		}
+
+		likes, dislikes, _ := models.CountLikes("comment", c.ID)
+
+		commentData = append(commentData, map[string]interface{}{
+			"ID":        c.ID,
+			"Username":  username,
+			"Avatar":    avatar,
+			"Content":   c.Content,
+			"CreatedAt": c.CreatedAt.Format("Jan 2, 2006"),
+			"Likes":     likes,
+			"Dislikes":  dislikes,
+			"UserID":    c.UserID,
+			"IsOwner":   user != nil && user.ID == c.UserID, 
+		})
+	}
+
+		// Track if logged-in user has liked/disliked the post
+	userLikeStatus := 0 // 0 = no vote, 1 = like, -1 = dislike
+	likeStatus, err := models.GetUserLikeStatus("post", postID, user.ID)
+	if err == nil {
+		if likeStatus {
+			userLikeStatus = 1
+		} else {
+			userLikeStatus = -1
+		}
+	}
+
+	// Format timestamp
+	post.Timestamp = post.CreatedAt.Format("Jan 2, 2006")
+
+	// Get post author's name + avatar
+	author, err := models.GetUserByID(post.UserID)
+	if err == nil {
+		post.AuthorAvatar = author.AvatarURL
+		post.Username = author.Username
+	}
+
+	// Category name (optional, fallback blank)
+	for _, cat := range categories {
+		if cat.ID == post.CategoryID {
+			post.CategoryName = cat.Name
+			break
+		}
+	}
+
+	// Post likes + comment count
+	likeCount, dislikeCount, _ := models.CountLikes("post", post.ID)
+	post.LikeCount = likeCount
+	post.DislikeCount = dislikeCount
+
+	commentCount, _ := models.CountCommentsForPost(post.ID)
+	post.CommentCount = commentCount
+
+
+	data["Flash"] =  "Post has been edited"
+	data["FlashType"] = "success"
+	data["Title"] = post.Title
+	data["IsOwner"] = userID == post.UserID
+	data["comments"] = commentData
+	data["UserLikeStatus"] = userLikeStatus
+	data["IsEdit"] = false
+	ui.Render(w, "post", data)
 }
 
 // POST /posts/delete/{postID}
+/*
 func DeletePostHandler(w http.ResponseWriter, r *http.Request) {
 	user := auth.UserFromRequest(r)
 	if user == nil {
@@ -266,6 +359,40 @@ func DeletePostHandler(w http.ResponseWriter, r *http.Request) {
 	auth.SetFlashMessage(w, "Post deleted successfully", "success")
 	http.Redirect(w, r, referer, http.StatusSeeOther)
 }
+*/
+
+func DeletePostHandler(w http.ResponseWriter, r *http.Request) {
+	user := auth.UserFromRequest(r)
+	if user == nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusUnauthorized, "Unauthorized", nil))
+		return
+	}
+	userID := user.ID
+	data := map[string]interface{}{"User": user}
+
+	// Extract post ID from URL
+	pathParts := strings.Split(r.URL.Path, "/")
+	if len(pathParts) < 4 {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusBadRequest, "Invalid post ID", nil))
+		return
+	}
+	postID, err := strconv.Atoi(pathParts[3])
+	if err != nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusBadRequest, "Invalid post ID", err))
+		return
+	}
+
+	err = models.DeletePost(postID, userID)
+	if err != nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to delete post", err))
+		return
+	}
+
+	data["Flash"] = "Post deleted successfully"
+	data["FlashType"] = "success"
+	RenderProfilePage(w, r, data)
+}
+
 
 func PostDetailHandler(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/posts/")
@@ -275,96 +402,11 @@ func PostDetailHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	post, err := models.GetPostByID(postID)
-	if err != nil {
-		if err == sql.ErrNoRows {
-			errors.HandleError(w, errors.NewHTTPError(http.StatusNotFound, "Post not found", err))
-		} else {
-			errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Internal server error", err))
-			log.Printf("Error fetching post: %v", err)
-		}
-		return
-	}
-
-	// Add timestamp formatting
-	post.Timestamp = post.CreatedAt.Format("Jan 2, 2006")
-
-	// Add avatar and username for the post's author
-	author, err := models.GetUserByID(post.UserID)
-	if err == nil {
-		post.AuthorAvatar = author.AvatarURL
-		post.Username = author.Username
-	}
-
-	// Determine if the user is authenticated and get userID early
-	user := auth.UserFromRequest(r)
-
-	comments, err := models.GetCommentsByPost(postID)
-	if err != nil {
-		log.Printf("Error fetching comments: %v", err)
-		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to load comments", err))
-		return
-	}
-
-	var commentData []map[string]interface{}
-	for _, c := range comments {
-		user, err := models.GetUserByID(c.UserID)
-		username := "unknown"
-		avatar := ""
-		if err == nil {
-			username = user.Username
-			avatar = user.AvatarURL
-		}
-
-		likes, dislikes, _ := models.CountLikes("comment", c.ID)
-
-		commentData = append(commentData, map[string]interface{}{
-			"ID":        c.ID,
-			"Username":  username,
-			"Avatar":    avatar,
-			"Content":   c.Content,
-			"CreatedAt": c.CreatedAt.Format("Jan 2, 2006"),
-			"Likes":     likes,
-			"Dislikes":  dislikes,
-			"UserID":    c.UserID,
-			"IsOwner":   user != nil && user.ID == c.UserID, 
-		})
-	}
-
-	// Track if logged-in user has liked/disliked the post
-	var userLikeStatus int // 0 = no vote, 1 = like, -1 = dislike
-	isOwner := false
-	if user != nil {
-		isOwner = post.UserID == user.ID
-		likeStatus, err := models.GetUserLikeStatus("post", postID, user.ID)
-		if err == nil {
-			if likeStatus {
-				userLikeStatus = 1
-			} else {
-				userLikeStatus = -1
-			}
-		}
-	}
-
-	data := map[string]interface{}{
-		"Title":           post.Title,
-		"Post":            post,
-		"Comments":        commentData,
-		"User":				user,
-		"UserLikeStatus":  userLikeStatus,
-		"IsOwner":         isOwner,
-	}
-
-	flashMsg, flashType := contextutil.GetFlashFromContext(r)
-	if flashMsg != "" {
-		data["Flash"] = flashMsg
-		data["FlashType"] = flashType
-	}
-
-	ui.Render(w, "post", data)
+	RenderPostDetailPage(w, r, postID, nil)
 }
 
 
+/*
 func RestorePostHandler(w http.ResponseWriter, r *http.Request) {
 	user := auth.UserFromRequest(r)
 	if user == nil {
@@ -395,8 +437,43 @@ func RestorePostHandler(w http.ResponseWriter, r *http.Request) {
 	auth.SetFlashMessage(w, "Post restored successfully", "success")
 	http.Redirect(w, r, "/profile?view=trash", http.StatusSeeOther)
 }
+*/
 
+func RestorePostHandler(w http.ResponseWriter, r *http.Request) {
+	user := auth.UserFromRequest(r)
+	if user == nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusUnauthorized, "Unauthorized", nil))
+		return
+	}
+	userID := user.ID
+	data := map[string]interface{}{"User": user}
 
+	// Extract post ID from URL
+	pathParts := strings.Split(r.URL.Path, "/")
+	if len(pathParts) < 4 {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusBadRequest, "Invalid post ID", nil))
+		return
+	}
+	postID, err := strconv.Atoi(pathParts[3])
+	if err != nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusBadRequest, "Invalid post ID", err))
+		return
+	}
+
+	err = models.RestorePost(postID, userID)
+	if err != nil {
+		data["Flash"] = fmt.Sprintf("Failed to restore post: %v", err)
+		data["FlashType"] = "error"
+		RenderProfilePage(w, r, data)
+		return
+	}
+
+	data["Flash"] = "Post restored successfully"
+	data["FlashType"] = "success"
+	RenderProfilePage(w, r, data)
+}
+
+/*
 func DeletePermanentlyHandler(w http.ResponseWriter, r *http.Request) {
 	user := auth.UserFromRequest(r)
 	if user == nil {
@@ -427,6 +504,42 @@ func DeletePermanentlyHandler(w http.ResponseWriter, r *http.Request) {
 	auth.SetFlashMessage(w, "Post deleted permanently", "success")
 	http.Redirect(w, r, "/profile?view=trash", http.StatusSeeOther)
 }
+*/
+
+func DeletePermanentlyHandler(w http.ResponseWriter, r *http.Request) {
+	user := auth.UserFromRequest(r)
+	if user == nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusUnauthorized, "Unauthorized", nil))
+		return
+	}
+	userID := user.ID
+	data := map[string]interface{}{"User": user}
+
+	// Extract post ID from URL
+	pathParts := strings.Split(r.URL.Path, "/")
+	if len(pathParts) < 4 {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusBadRequest, "Invalid post ID", nil))
+		return
+	}
+	postID, err := strconv.Atoi(pathParts[3])
+	if err != nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusBadRequest, "Invalid post ID", err))
+		return
+	}
+
+	err = models.DeletePermanently(postID, userID)
+	if err != nil {
+		data["Flash"] = fmt.Sprintf("Failed to delete post permanently: %v", err)
+		data["FlashType"] = "error"
+		RenderProfilePage(w, r, data)
+		return
+	}
+
+	data["Flash"] = "Post deleted permanently"
+	data["FlashType"] = "success"
+	RenderProfilePage(w, r, data)
+}
+
 
 
 func SearchHandler(w http.ResponseWriter, r *http.Request) {
