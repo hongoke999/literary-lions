@@ -75,16 +75,6 @@ The Literary Lions Forum is a web-based platform designed to transform the chaot
    ```
 
 4. **Access the Forum**:
-   App: http://localhost:8080
-   MailHog UI: http://localhost:8025
 
-## Database Schema
-
-The database includes tables for:
-
-- **Users**: Stores user credentials and session data.
-- **Posts**: Contains post content, categories, and author information.
-- **Comments**: Stores comments linked to posts and users.
-- **Likes/Dislikes**: Tracks user interactions with posts and comments.
-
-Refer to the ERD for a detailed view of the relationships between these entities.
+- App: http://localhost:8080
+- MailHog UI: http://localhost:8025
