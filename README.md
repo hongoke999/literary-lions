@@ -81,6 +81,6 @@ The Literary Lions Forum is a web-based platform designed to transform the chaot
 
 5. **MailHog UI**:
 
-MailHog is an open-source email testing tool designed primarily for development and testing environments. Its main purpose is to capture and display emails sent from applications without actually sending them to real email addresses.
+- MailHog is an open-source email testing tool designed primarily for development and testing environments. Its main purpose is to capture and display emails sent from applications without actually sending them to real email addresses.
 
-The App is configured to send mail to MailHog, for email verification.
+- The App is configured to send mail to MailHog, for email verification.
