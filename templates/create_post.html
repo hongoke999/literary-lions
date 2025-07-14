@@ -27,12 +27,12 @@
     </div>
 
     <div class="actions">
-      <button type="submit" name="action" value="save_draft" class="button">Save as Draft</button>
-      <button type="submit" name="action" value="publish" class="button">Publish</button>
+      <button type="submit" name="action" value="save_draft" class="button-create small">Save as Draft</button>
+      <button type="submit" name="action" value="publish" class="button-create small">Publish</button>
       {{ if .IsEdit }}
-      <a href="/posts/{{ .Post.ID }}" class="button">Cancel</a>
+      <a href="/posts/{{ .Post.ID }}" class="button-create small cancel">Cancel</a>
       {{ else }}
-      <a href="/posts" class="button">Cancel</a>
+      <a href="/posts" class="button-create small cancel">Cancel</a>
       {{ end }}
     </div>
   </form>

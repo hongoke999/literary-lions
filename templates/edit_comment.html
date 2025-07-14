@@ -7,13 +7,18 @@
       <label for="comment_content">Comment:</label>
       <textarea id="comment_content" name="content" rows="5" required>{{ .Comment.Content }}</textarea>
     </div>
-    <button type="submit" class="button">Update</button>
-    <a href="/posts/{{ .Post.ID }}" class="button secondary">Cancel</a>
-  </form>
 
-  <form action="/comments/delete/{{ .Comment.ID }}" method="POST"
-    onsubmit="return confirm('Are you sure you want to delete this comment?');">
-    <button type="submit" class="button danger">Delete</button>
+    <div class="button-group">
+      <button type="submit" class="button-edit-comment">Update</button>
+
+      <!-- Inline form for Delete -->
+      <form action="/comments/delete/2" method="POST" class="inline-form"
+        onsubmit="return confirm('Are you sure you want to delete this comment?');">
+        <button type="submit" class="button-edit-comment danger">Delete</button>
+      </form>
+
+      <a href="/posts/1" class="button-edit-comment cancel">Cancel</a>
+    </div>
   </form>
 </div>
 {{ end }}

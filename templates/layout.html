@@ -10,9 +10,11 @@
 <body>
   <div class="container">
     <header>
-      <h1>Literary Lions Forum</h1>
+      <a href="/posts" class="logo">
+        <h1>Literary Lions Forum</h1>
+      </a>
       <nav>
-        <a href="/posts">Home</a>
+        <!-- <a href="/posts">Home</a> -->
         {{if .IsAuthenticated}}
         <!-- Show Logout if user is logged in -->
         <a href="/posts/create">New Post</a>
@@ -20,24 +22,21 @@
         {{ if .IsAdmin }}
         <a href="/admin">Dashboard</a>
         {{ end}}
-        {{if .UserID}} <!-- Changed from .Username to .UserID -->
-        <a href="/profile"><span class="greeting-container">hello, <strong
-              class="greeting">{{.Username}}</strong></span></a>
-        {{end}}
         {{else}}
         <!-- Show Login/Register if user is logged out -->
         <a href="/login">Login</a>
         <a href="/register">Register</a>
         {{end}}
-      </nav>
-      {{if and .IsAuthenticated (not .IsProfilePage) (not .IsAdminPage)}}
-      <aside>
+        {{if and .IsAuthenticated (not .IsProfilePage) (not .IsAdminPage)}}
         <a href="/posts?filter=drafts">Drafts ({{.DraftCount}})</a>
         <a href="/posts?filter=trash">Trash ({{.TrashCount}})</a>
-      </aside>
-      {{end}}
+        {{end}}
+        {{if .UserID}} <!-- Changed from .Username to .UserID -->
+        <a href="/profile"><span class="greeting-container">Hello, <strong
+              class="greeting">{{.Username}}!</strong></span></a>
+        {{end}}
+      </nav>
     </header>
-
     <main>
       {{ template "content" . }}
     </main>

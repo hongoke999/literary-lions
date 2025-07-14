@@ -12,7 +12,7 @@ func AddUserGreetingToData(data map[string]interface{}, r *http.Request) {
 		userID := auth.UserIDFromRequest(r)
 		user, err := models.GetUserByID(userID)
 		if err == nil {
-			data["Username"] = fmt.Sprintf("%v!", user.Username)
+			data["Username"] = fmt.Sprintf("%v", user.Username)
 		}
 	}
 }
