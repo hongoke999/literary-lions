@@ -62,24 +62,18 @@ The Literary Lions Forum is a web-based platform designed to transform the chaot
    cd literary-lions-forum
    ```
 
-2. **Build the Docker Image**:
-
-   ```bash
-   docker build -t literary-lions-forum .
-   ```
-
-3. **Run the Container**:
+2. **Build the Docker Image & Run the Container**:
 
    ```bash
    docker compose up -d --build
    ```
 
-4. **Access the Forum**:
+3. **Access the Forum**:
 
 - App: http://localhost:8080
 - MailHog UI: http://localhost:8025
 
-5. **MailHog UI**:
+4. **MailHog UI**:
 
 - MailHog is an open-source email testing tool designed primarily for development and testing environments. Its main purpose is to capture and display emails sent from applications without actually sending them to real email addresses.
 
