@@ -164,11 +164,11 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 	} else {
 	data["Flash"] = "Post has been published"
 	data["FlashType"] = "success"
-	}
+}
 
 	auth.RenderIndexPage(w, r, data)
 }
-
+	
 
 
 // GET and POST /posts/edit/{postID}
