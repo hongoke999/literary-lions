@@ -13,6 +13,10 @@ RUN go mod download
 # Copy source code
 COPY . .
 
+# Verify critical paths
+RUN ls -la /app/internal/db/ && \
+    ls -la /app/internal/db/migrations/
+
 # Build statically linked binary
 RUN CGO_ENABLED=1 GOOS=linux go build -ldflags '-extldflags "-static"' -o literary-lions ./cmd/main.go
 
@@ -21,22 +25,22 @@ FROM alpine:3.18
 
 WORKDIR /app
 
-# Install runtime dependencies and setup data directory
+# Install runtime dependencies and setup directories
 RUN apk add --no-cache sqlite ca-certificates && \
     mkdir -p /app/data && \
-    chown -R 1000:1000 /app/data && \
-    chmod -R 755 /app/data
+    mkdir -p /app/internal/db/migrations && \
+    chown -R 1000:1000 /app && \
+    chmod -R 755 /app
 
 # Copy artifacts from builder
 COPY --from=builder /app/literary-lions .
-COPY --from=builder /app/internal/db/migrations /app/migrations
+COPY --from=builder /app/internal/db/migrations /app/internal/db/migrations
 COPY --from=builder /app/static ./static
 COPY --from=builder /app/templates ./templates
 
-EXPOSE 8080
+# Copy .env file explicitly
+COPY .env .
 
-# Health check and startup command
-HEALTHCHECK --interval=30s --timeout=3s \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:8080/health || exit 1
+EXPOSE 8080
 
 CMD ["./literary-lions"]

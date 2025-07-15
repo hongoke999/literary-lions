@@ -1,9 +1,7 @@
-# version: '3.8'
-
 services:
   app:
     build: .
-    command: sh -c "./literary-lions --migrate && exec ./literary-lions"
+    command: sh -c "./literary-lions --migrate && ./literary-lions"
     ports:
       - "8080:8080"
     environment:
@@ -12,13 +10,10 @@ services:
       - .env
     volumes:
       - literary-lions-data:/app/data
-      - ./internal/db/migrations:/app/migrations:ro
+      - ./internal/db/migrations:/app/internal/db/migrations
     restart: unless-stopped
-    depends_on:
-      mailhog:
-        condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget --spider http://localhost:8080/health || exit 1"]
+      test: ["CMD-SHELL", "pgrep literary-lions || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -26,13 +21,8 @@ services:
   mailhog:
     image: mailhog/mailhog
     ports:
-      - "1025:1025"  # SMTP
-      - "8025:8025"  # Web UI
-    healthcheck:
-      test: ["CMD-SHELL", "wget --spider http://localhost:8025 || exit 1"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
+      - "1025:1025"
+      - "8025:8025"
 
 volumes:
   literary-lions-data:
