@@ -1,80 +1,80 @@
-## PROJECT STRUCTURE
+# Literary Lions Forum
 
-```
-literary-lions-forum/
-│
-├── 📁 cmd/             # Entry point
-│ └── main.go           # Initializes routes, DB, server
-│
-├── 📁 config/          # Config, flags, and constants
-│ └── config.go
-│
-├── 📁 internal/
-│ ├── 📁 auth/          # Authentication logic
-│ │ ├── handler.go       # Register, login, logout
-│ │ ├── session.go       # UUID session handling
-│ │ └── password.go      # bcrypt encryption
-│ │
-│ ├── 📁 db/            # DB connection and queries
-│ │ ├── database.go
-│ │ ├── schema.sql       # CREATE TABLE statements
-│ │ └── seed.sql         # Optional seed data
-│ │
-│ ├── 📁 models/         # Go structs representing DB tables
-│ │ ├── user.go
-│ │ ├── post.go
-│ │ ├── comment.go
-│ │ └── category.go
-│ │
-│ ├── 📁 forum/           # Core forum features
-│ │ ├── post.go            # Handlers for posts
-│ │ ├── comment.go         # Handlers for comments
-│ │ ├── like.go            # Like/dislike logic
-│ │ └── filter.go          # Category, liked, and user-specific filtering
-│ │
-│ ├── 📁 middleware/       # Middleware (auth, error handling, logging)
-│ │ ├── auth.go
-│ │ ├── error.go
-│ │ └── logger.go
-│ │
-│ ├── 📁 ui/                # HTML rendering
-│ │ ├── template.go         # Template parsing & rendering helpers
-│ │ ├── viewdata.go         # Common view structs
-│ │ └── helpers.go          # Helper functions
-│ │
-│ └── 📁 utils/             # Misc utilities and validators
-│ └── validators.go
-│
-├── 📁 templates/           # HTML templates (Go templates)
-│ ├── layout.html           # Base layout
-│ ├── home.html
-│ ├── login.html
-│ ├── register.html
-│ ├── post_list.html
-│ ├── post_detail.html
-│ ├── create_post.html
-│ ├── profile.html
-│ └── error.html
-│
-├── 📁 static/               # Static assets (CSS, images)
-│ ├── css/
-│ │ └── style.css
-│ └── uploads/                # Uploaded files/images (if enabled)
-│
-├── 📁 test/                 # Unit and integration tests
-│ ├── auth_test.go
-│ ├── post_test.go
-│ ├── db_test.go
-│ └── session_test.go
-│
-├── 📁 migrations/            # Database versioning (optional)
-│ └── 001_create_schema.sql
-│
-├── Dockerfile                 # Defines Docker image
-├── .dockerignore
-├── go.mod
-├── go.sum
-├── Makefile                   # Common dev commands (e.g., test, build)
-├── README.md
-└── erd.png                    # Entity Relationship Diagram
-```
+## Overview
+
+The Literary Lions Forum is a web-based platform designed to transform the chaotic paper-based discussions of the "Literary Lions" book club into a streamlined digital space. This forum enables users to engage in lively discussions, categorize posts, like/dislike content, and filter posts for a more organized and enriching experience.
+
+## Features
+
+### Core Functionality
+
+- **User Authentication**:
+  - Registration with unique email, username, and password.
+  - Login with email and password.
+  - Session management for persistent user access.
+- **Communication**:
+  - Registered users can create posts and comments.
+  - Posts can be associated with categories.
+  - All users (including non-registered) can view posts and comments.
+- **Like/Dislike System**:
+  - Registered users can like or dislike posts and comments.
+  - Display of like/dislike counts for all users.
+- **Post Filtering**:
+
+  - Filter posts by category.
+  - Registered users can filter by their created or liked posts.
+
+- **Database Management**:
+
+  - SQLite database for storing user data, posts, and comments.
+  - Entity Relationship Diagram (ERD) to model database relationships.
+  - SQL queries (CREATE, INSERT, SELECT) for data manipulation.
+
+- **Docker Integration**:
+  - Dockerfile for containerizing the application.
+  - Build and run the application in a Docker container.
+  - Clean management of Docker objects.
+
+### Extra Features
+
+- **Security**:
+  - Password encryption using bcrypt or similar.
+  - UUIDs for session management.
+- **User Experience**:
+  - Clear and navigable interface.
+  - Informative and user-friendly error messages.
+  - Search functionality and advanced filtering.
+  - User profile pages.
+
+## Getting Started
+
+### Prerequisites
+
+- Docker installed on your machine.
+- Basic understanding of SQL and web development concepts.
+
+### Installation
+
+1. **Clone the Repository**:
+
+   ```bash
+   git clone <repository-url>
+   cd literary-lions-forum
+   ```
+
+2. **Build the Docker Image & Run the Container**:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+3. **Access the Forum**:
+
+- App: http://localhost:8080
+- MailHog UI: http://localhost:8025
+
+4. **MailHog UI**:
+
+- MailHog is an open-source email testing tool designed primarily for development and testing environments. Its main purpose is to capture and display emails sent from applications without actually sending them to real email addresses.
+
+- The App is configured to send mail to MailHog, for email verification.
