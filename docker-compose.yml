@@ -1,0 +1,28 @@
+services:
+  app:
+    build: .
+    command: sh -c "./literary-lions --migrate && ./literary-lions"
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_PATH=/app/data/literary-lions.db
+    env_file:
+      - .env
+    volumes:
+      - literary-lions-data:/app/data
+      - ./internal/db/migrations:/app/internal/db/migrations
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep literary-lions || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  mailhog:
+    image: mailhog/mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  literary-lions-data:
