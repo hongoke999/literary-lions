@@ -112,6 +112,8 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	data["Title"] = "Registration successfull"
 	data["Flash"] = "Registration successful! Please check your email to verify your account."
 	data["FlashType"] = "success"
+	data["Layout"] = "login"
+	data["DontShowCloseButton"] = true
 	ui.Render(w, "login", data)
 }
 
@@ -141,6 +143,11 @@ func VerifyEmailHandler(w http.ResponseWriter, r *http.Request) {
 		"Flash": "Email verified successfully! You can now log in.",
 		"FlashType": "success",
 	}
+	data["Title"] = "Login"
+	data["ShowLoginModal"] = true
+	data["Layout"] = "login"
+	data["DontShowCloseButton"] = true
+
 	ui.Render(w, "login", data)
 }
 

@@ -249,7 +249,6 @@ func extractIDFromPath(path, action string) (int, error) {
     for i, part := range parts {
         if part == action && i+1 < len(parts) {
             return strconv.Atoi(parts[i+1])
-			log.Println("  Matched at index", i, "→ trying to parse", parts[i+1])
         }
     }
 	log.Println("  Failed to extract ID")
