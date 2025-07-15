@@ -91,8 +91,18 @@ func handlePostReaction(w http.ResponseWriter, r *http.Request, isLike bool) {
 		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Post not found", err))
 		return
 	}
+
+	data := make(map[string]interface{})
+
+	if err == nil {
+		author, err := models.GetUserByID(post.UserID)
+		if err == nil {
+			data["User"] = author
+		}
+	}
+
 	if post.UserID == user.ID {
-		renderContextPage(w, r, context, postID, map[string]interface{}{})
+		renderContextPage(w, r, context, postID, data)
 		return
 	}
 
@@ -115,10 +125,8 @@ func handlePostReaction(w http.ResponseWriter, r *http.Request, isLike bool) {
 		msg = "Post liked"
 	}
 
-	data := map[string]interface{}{
-		"Flash": msg,
-		"FlashType":    "success",
-	}
+	data["Flash"] = msg
+	data["FlashType"] = "success"
 
 	// MODERNIZED: Render page based on context instead of redirect
 	renderContextPage(w, r, context, postID, data)
@@ -210,6 +218,14 @@ func handleCommentReaction(w http.ResponseWriter, r *http.Request, isLike bool) 
 		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Comment not found", err))
 		return
 	}
+
+	if err == nil {
+		author, err := models.GetUserByID(comment.UserID)
+		if err == nil {
+			data["User"] = author
+		}
+	}
+
 	if comment.UserID == user.ID {
 		renderContextPage(w, r, context, commentID, map[string]interface{}{})
 		return
@@ -324,7 +340,20 @@ func renderContextPage(w http.ResponseWriter, r *http.Request, context string, p
 		auth.RenderIndexPage(w, r, data) // existing render logic for index page
 
 	case "profile":
-		RenderProfilePage(w, r, data) // profile page logic (likely uses auth info)
+			userFromData, ok := data["User"].(*models.User)
+	if ok && userFromData != nil {
+		viewer := auth.UserFromRequest(r)
+		if viewer != nil && viewer.ID == userFromData.ID {
+			// Same user – show your own profile
+			ProfileHandler(w, r)
+		} else {
+			// Different user – show public profile
+			PublicProfileHandler(w, r, userFromData)
+		}
+	} else {
+		// Fallback if no user info provided – assume self-profile
+		ProfileHandler(w, r)
+	}
 
 	case "post":
 		RenderPostDetailPage(w, r, postID, data) // post detail view requires post ID

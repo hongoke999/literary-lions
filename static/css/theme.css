@@ -359,6 +359,19 @@ input, button {
   border-radius: 9999px;
 }
 
+.profile-link {
+  overflow: hidden;
+  height: 24px;
+  width: 24px;
+  border-radius: 9999px;
+}
+
+.profile-link img {
+  height: 24px;
+  width: 24px;
+  border-radius: 9999px;
+}
+
 .username {
   font-weight: 700;
   color: rgb(183, 202, 212);
@@ -1141,4 +1154,44 @@ align-items: center;
 
 .dropdown-item-i:active {
   background-color: rgb(67, 77, 83); /* same as .styled-select:active */
+}
+
+/* =======================
+  custom tooltip
+======================= */
+
+.tooltip-wrapper {
+  position: relative;
+  display: inline-block;
+  
+}
+
+.tooltip-wrapper::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: 100%; /* above */
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: #333;
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+  font-size: 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease-in-out;
+  z-index: 100;
+}
+
+.tooltip-wrapper:hover::after {
+  opacity: 1;
+}
+
+.comment-likes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9em;
+  color: rgb(183, 202, 212);
 }

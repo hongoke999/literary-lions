@@ -268,7 +268,6 @@ func GetProfilePosts(userID int, view, sort string) ([]Post, error) {
 		if updatedAt.Valid {
 			p.UpdatedAt = &updatedAt.Time
 		}
-		p.IsOwner = true
 		p.AuthorAvatar = user.AvatarURL
 		posts = append(posts, p)
 	}

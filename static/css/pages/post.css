@@ -236,6 +236,19 @@ input, button {
   border: 1px solid rgb(24, 28, 31);
 }
 
+.profile-link-d {
+  overflow: hidden;
+  height: 24px;
+  width: 24px;
+  border-radius: 9999px;
+}
+
+.profile-link-d img {
+  height: 24px;
+  width: 24px;
+  border-radius: 9999px;
+}
+
 .username {
   font-weight: 700;
   color: rgb(183, 202, 212);

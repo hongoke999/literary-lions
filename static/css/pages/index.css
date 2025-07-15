@@ -139,12 +139,6 @@
   font-size: 12px;
 }
 
-.user-avatar {
-  height: 24px;
-  width: 24px;
-  border-radius: 9999px;
-}
-
 .username {
   font-weight: 700;
   color: rgb(183, 202, 212);

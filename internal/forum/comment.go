@@ -226,6 +226,7 @@ func RenderPostDetailPage(w http.ResponseWriter, r *http.Request, postID int, da
 			"CreatedAt": c.CreatedAt.Format("Jan 2, 2006"),
 			"Likes":     likes,
 			"Dislikes":  dislikes,
+			"NetScore":  c.NetScore(),
 			"UserID":    c.UserID,
 			"IsOwner":   user != nil && user.ID == c.UserID,
 			"Context":   "post",

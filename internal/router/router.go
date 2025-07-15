@@ -38,6 +38,7 @@ func RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("/comments/edit/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.EditCommentHandler))))
 	mux.Handle("/comments/delete/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.DeleteCommentHandler))))
 
+	mux.Handle("/profile/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.ProfileRouterHandler))))
 	mux.Handle("/profile", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.ProfileHandler))))
 	mux.Handle("/profile/update", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.UpdateProfileHandler))))
 

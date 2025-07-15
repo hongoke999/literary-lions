@@ -426,6 +426,8 @@ func RenderProfilePage(w http.ResponseWriter, r *http.Request, data map[string]i
 		data = make(map[string]interface{})
 	}
 
+	viewer := auth.UserFromRequest(r)
+
 	// Extract user
 	user, ok := data["User"].(*models.User)
 	if !ok || user == nil {
@@ -444,6 +446,12 @@ func RenderProfilePage(w http.ResponseWriter, r *http.Request, data map[string]i
 	if sort == "" {
 		sort = "new"
 	}
+	isOwner := viewer != nil && viewer.ID == user.ID
+
+	if !isOwner && (view == "drafts" || view == "trash") {
+	view = "overview"
+	}
+
 
 	// Load posts
 	var posts []models.Post
@@ -481,8 +489,9 @@ func RenderProfilePage(w http.ResponseWriter, r *http.Request, data map[string]i
 				"CreatedAt": c.CreatedAt.Format("Jan 2, 2006"),
 				"Likes":     c.Likes,
 				"Dislikes":  c.Dislikes,
+				"NetScore":  c.NetScore(),
 				"UserID":    c.UserID,
-				"IsOwner":   user != nil && user.ID == c.UserID,
+				"IsOwner":   viewer != nil && viewer.ID == c.UserID,
 				"PostID":    c.PostID,
 				"PostTitle": c.PostTitle,
 				"Context": 	 "profile",
@@ -514,6 +523,7 @@ func RenderProfilePage(w http.ResponseWriter, r *http.Request, data map[string]i
 	// Populate all necessary fields
 	for i := range posts {
     posts[i].Context = "profile"
+	posts[i].IsOwner = viewer != nil && viewer.ID == posts[i].UserID
 	}
 
 	data["Title"] = user.Username + "'s Profile"
@@ -521,7 +531,7 @@ func RenderProfilePage(w http.ResponseWriter, r *http.Request, data map[string]i
 	data["Posts"] = posts
 	data["Stats"] = stats
 	data["EditMode"] = editMode
-	data["IsOwner"] = true
+	data["IsOwner"] = isOwner
 	data["ActiveView"] = view
 	data["Sort"] = sort
 	data["IsProfilePage"] = true
@@ -529,5 +539,66 @@ func RenderProfilePage(w http.ResponseWriter, r *http.Request, data map[string]i
 	data["Context"] = "profile"
 
 	ui.Render(w, "profile", data)
+}
+
+func ProfileRouterHandler(w http.ResponseWriter, r *http.Request) {
+	// Get the profile ID from the path
+	id, err := extractIDFromPath(r.URL.Path, "profile")
+	if err != nil || id <= 0 {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusBadRequest, "Invalid profile ID", err))
+		return
+	}
+
+	// Get the logged-in user
+	viewer := auth.UserFromRequest(r)
+	if viewer == nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusUnauthorized, "Unauthorized", nil))
+		return
+	}
+
+	// If it's the viewer's own profile, call the existing handler
+	if viewer.ID == id {
+		ProfileHandler(w, r)
+		return
+	}
+
+	// Look up the profile user by ID
+	targetUser, err := models.GetUserByID(id)
+	if err != nil || targetUser == nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusNotFound, "User not found", err))
+		return
+	}
+
+	// Render the public profile view
+	PublicProfileHandler(w, r, targetUser)
+}
+
+func PublicProfileHandler(w http.ResponseWriter, r *http.Request, user *models.User) {
+	// Get the logged-in viewer
+	viewer := auth.UserFromRequest(r)
+
+	// Parse query parameters
+	view := r.URL.Query().Get("view")
+	if view == "" {
+		view = "overview"
+	}
+
+	sort := r.URL.Query().Get("sort")
+	if sort == "" {
+		sort = "new"
+	}
+
+	// Set up data for rendering
+	data := map[string]interface{}{
+		"User":       user,       // The profile being viewed
+		"Viewer":     viewer,     // The logged-in user
+		"EditMode":   false,      // Always false for public profiles
+		"IsOwner":    false,      // Always false here
+		"ActiveView": view,
+		"Sort":       sort,
+	}
+
+	// Render the profile page
+	RenderProfilePage(w, r, data)
 }
 

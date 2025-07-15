@@ -2,7 +2,9 @@
   <div class="post-card-d">
     <div class="post-meta-d">
       <div class="post-user-info-d">
-        <img src="{{.Post.AuthorAvatar}}" alt="avatar" class="user-avatar-d">
+        <a href="/profile/{{.Post.UserID}}" class="profile-link-d">
+          <img src="{{.Post.AuthorAvatar}}" alt="user avatar" class="user-avatar-d">
+        </a>
         <span class="username">{{.Post.Username}}</span>
         <span class="dot">•</span>
         <span class="timestamp">{{.Post.Timestamp}}</span>
