@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"time"
 	"strconv"
+	"strings"
 	"sync"
 	"os"
 
@@ -94,6 +95,29 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 
 	if email == "" || username == "" || password == "" {
 		data["Flash"] = "All fields are required"
+		data["FlashType"] = "error"
+		if layout == "index" {
+			RenderIndexPage(w, r, data)
+		} else {
+			ui.Render(w, layout, data)
+		}
+		return
+	}
+
+	parts := strings.Split(email, "@")
+	if len(parts) != 2 || parts[0] == "" {
+		data["Flash"] = "Invalid email format"
+		data["FlashType"] = "error"
+		if layout == "index" {
+			RenderIndexPage(w, r, data)
+		} else {
+			ui.Render(w, layout, data)
+		}
+		return
+	}
+	domainParts := strings.Split(parts[1], ".")
+	if len(domainParts) < 2 || domainParts[0] == "" || domainParts[1] == "" {
+		data["Flash"] = "Invalid email format"
 		data["FlashType"] = "error"
 		if layout == "index" {
 			RenderIndexPage(w, r, data)
@@ -491,61 +515,6 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	data["FlashType"] = "success"
 	RenderIndexPage(w, r, data)
 }
-
-// now redundant
-/*
-func HomeHandler(w http.ResponseWriter, r *http.Request) {
-	// Step 1: Get category filter from query
-	categoryIDStr := r.URL.Query().Get("category")
-	sort := r.URL.Query().Get("sort") // e.g., "new", "oldest", "top"
-	categoryID := 0
-	if categoryIDStr != "" {
-		if cid, err := strconv.Atoi(categoryIDStr); err == nil {
-			categoryID = cid
-		}
-	}
-
-	// Step 2: Fetch posts with category filter
-	posts, err := models.GetPostsWithFilters(0, categoryID, "", sort)
-	if err != nil {
-		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch posts", err))
-		return
-	}
-
-	// Step 3: Enrich each post (avatar, comment count, timestamp)
-	for i := range posts {
-		user, err := models.GetUserByID(posts[i].UserID)
-		if err == nil {
-			posts[i].AuthorAvatar = user.AvatarURL
-		}
-		posts[i].Timestamp = posts[i].CreatedAt.Format("Jan 2, 2006")
-
-		count, err := models.CountCommentsForPost(posts[i].ID)
-		if err == nil {
-			posts[i].CommentCount = count
-		}
-	}
-
-	// Step 4: Load categories
-	categories, err := models.GetAllCategories()
-	if err != nil {
-		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to load categories", err))
-		return
-	}
-
-	// Step 5: Render with data
-	data := map[string]interface{}{
-		"Title":           "All Posts",
-		"Posts":           posts,
-		"Categories":      categories,
-		"SelectedCategory": categoryID,
-		"Sort":             sort,
-		"IsAuthenticated": IsAuthenticated(r),
-	}
-
-	ui.Render(w, "post_list.html", data)
-}
-*/
 
 func userExists(email, username string) bool {
 	var count int
