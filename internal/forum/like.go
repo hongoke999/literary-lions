@@ -192,15 +192,6 @@ func handleCommentReaction(w http.ResponseWriter, r *http.Request, isLike bool) 
 	}
 
 	data := map[string]interface{}{}
-	user := auth.UserFromRequest(r)
-	if user == nil {
-		data["Flash"] = map[string]string{
-			"Message": "Log in to like/dislike comments",
-			"Type":    "error",
-		}
-		renderContextPage(w, r, context, 0, data)
-		return
-	}
 
 	commentID, err := extractIDFromPath(r.URL.Path, func() string {
 		if isLike {
@@ -215,44 +206,53 @@ func handleCommentReaction(w http.ResponseWriter, r *http.Request, isLike bool) 
 
 	comment, err := models.GetCommentByID(commentID)
 	if err != nil {
+		log.Printf("Failed to fetch comment %d: %v", commentID, err) // ADD THIS
 		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Comment not found", err))
 		return
 	}
+
+	user := auth.UserFromRequest(r)
+	if user == nil {
+		data["Flash"] = "Log in to like/dislike comments"
+		data["FlashType"] = "error"
+		renderContextPage(w, r, context, comment.PostID, data)
+		return
+	}
+
+	log.Printf("Fetched comment: %+v", comment) // ADD THIS
 
 	if err == nil {
 		author, err := models.GetUserByID(comment.UserID)
 		if err == nil {
 			data["User"] = author
+		} else {
+			log.Printf("Failed to fetch user %d for comment %d: %v", comment.UserID, comment.ID, err) // ADD THIS
 		}
 	}
 
 	if comment.UserID == user.ID {
-		renderContextPage(w, r, context, commentID, map[string]interface{}{})
+		renderContextPage(w, r, context, comment.PostID, map[string]interface{}{})
 		return
 	}
 
 
 	err = models.SetLike(user.ID, "comment", commentID, isLike)
 	if err != nil {
-		data["Flash"] = map[string]string{
-			"Message": "Failed to process your reaction",
-			"Type":    "error",
-		}
-		renderContextPage(w, r, context, 0, data)
+		data["Flash"] = "Failed to process your reaction"
+		data["FlashType"] = "error"
+		renderContextPage(w, r, context, comment.PostID, data)
 		return
 	}
 
-	data["Flash"] = map[string]string{
-		"Message": func() string {
-			if isLike {
-				return "Comment liked"
-			}
-			return "Comment disliked"
-		}(),
-		"Type": "success",
+	if isLike {
+		data["Flash"] = "Comment liked"
+	} else {
+		data["Flash"] = "Comment disliked"
 	}
 
-	renderContextPage(w, r, context, 0, data)
+	data["FlashType"] = "success"
+
+	renderContextPage(w, r, context, comment.PostID, data)
 }
 
 
@@ -345,14 +345,14 @@ func renderContextPage(w http.ResponseWriter, r *http.Request, context string, p
 		viewer := auth.UserFromRequest(r)
 		if viewer != nil && viewer.ID == userFromData.ID {
 			// Same user – show your own profile
-			ProfileHandler(w, r)
+			ProfileHandler(w, r, data)
 		} else {
 			// Different user – show public profile
-			PublicProfileHandler(w, r, userFromData)
+			PublicProfileHandler(w, r, userFromData, data)
 		}
 	} else {
 		// Fallback if no user info provided – assume self-profile
-		ProfileHandler(w, r)
+		ProfileHandler(w, r, data)
 	}
 
 	case "post":

@@ -97,7 +97,12 @@ func ProfileHandler(w http.ResponseWriter, r *http.Request) {
 }
 */
 
-func ProfileHandler(w http.ResponseWriter, r *http.Request) {
+func ProfileHandler(w http.ResponseWriter, r *http.Request, data map[string]interface{}) {
+
+	if data == nil {
+		data = map[string]interface{}{}
+	}
+
 	user := auth.UserFromRequest(r)
 	if user == nil {
 		errors.HandleError(w, errors.NewHTTPError(http.StatusUnauthorized, "Unauthorized", nil))
@@ -114,12 +119,10 @@ func ProfileHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	editMode := r.URL.Query().Get("edit") == "true"
 
-	data := map[string]interface{}{
-		"User":       user,
-		"ActiveView": view,
-		"Sort":       sort,
-		"EditMode":   editMode,
-	}
+	data["User"] = user
+	data["ActiveView"] = view
+	data["Sort"] = sort
+	data["EditMode"] = editMode
 
 	RenderProfilePage(w, r, data)
 }
@@ -558,7 +561,7 @@ func ProfileRouterHandler(w http.ResponseWriter, r *http.Request) {
 
 	// If it's the viewer's own profile, call the existing handler
 	if viewer.ID == id {
-		ProfileHandler(w, r)
+		ProfileHandler(w, r, nil)
 		return
 	}
 
@@ -570,10 +573,13 @@ func ProfileRouterHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Render the public profile view
-	PublicProfileHandler(w, r, targetUser)
+	PublicProfileHandler(w, r, targetUser, nil)
 }
 
-func PublicProfileHandler(w http.ResponseWriter, r *http.Request, user *models.User) {
+func PublicProfileHandler(w http.ResponseWriter, r *http.Request, user *models.User, data map[string]interface{}) {
+	if data == nil {
+		data = map[string]interface{}{}
+	}
 	// Get the logged-in viewer
 	viewer := auth.UserFromRequest(r)
 
@@ -588,15 +594,14 @@ func PublicProfileHandler(w http.ResponseWriter, r *http.Request, user *models.U
 		sort = "new"
 	}
 
+	
+	data["User"] = user
+	data["Viewer"] = viewer
+	data["ActiveView"] = view
+	data["Sort"] = sort
+	data["EditMode"] = false
+	data["IsOwner"] = false
 	// Set up data for rendering
-	data := map[string]interface{}{
-		"User":       user,       // The profile being viewed
-		"Viewer":     viewer,     // The logged-in user
-		"EditMode":   false,      // Always false for public profiles
-		"IsOwner":    false,      // Always false here
-		"ActiveView": view,
-		"Sort":       sort,
-	}
 
 	// Render the profile page
 	RenderProfilePage(w, r, data)

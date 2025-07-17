@@ -40,7 +40,11 @@ func RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("/comments/delete/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.DeleteCommentHandler))))
 
 	mux.Handle("/profile/", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.ProfileRouterHandler))))
-	mux.Handle("/profile", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.ProfileHandler))))
+	mux.Handle("/profile", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			forum.ProfileHandler(w, r, nil)
+		},
+	))))
 	mux.Handle("/profile/update", middleware.FlashMiddleware(middleware.AuthMiddleware(http.HandlerFunc(forum.UpdateProfileHandler))))
 
 	// Admin routes
