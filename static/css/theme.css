@@ -7,6 +7,7 @@ body {
     font-family: sans-serif;
     background-color: rgb(14, 17, 19);
     position: relative;
+    color:  rgb(219, 228, 233);
 }
 
 a {
@@ -862,6 +863,27 @@ input, button {
   background: linear-gradient(rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.15)), linear-gradient(rgb(174, 44, 0), rgb(174, 44, 0));
 
 }
+
+.login-switch-s {
+  text-align: left;
+  font-size: 14px;
+  margin-top: 1em;
+}
+
+.switch-link-s {
+  color: rgb(100, 142, 252);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  font: inherit;
+}
+
+.switch-link-s:hover {
+  color: rgb(144, 169, 253);
+}
+
 
 /* =======================
   logged in header right

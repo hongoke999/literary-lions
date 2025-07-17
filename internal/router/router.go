@@ -14,6 +14,7 @@ func RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("/login", middleware.FlashMiddleware(http.HandlerFunc(auth.LoginHandler)))
 	mux.Handle("/logout", middleware.FlashMiddleware(http.HandlerFunc(auth.LogoutHandler)))
 	mux.Handle("/verify", middleware.FlashMiddleware(http.HandlerFunc(auth.VerifyEmailHandler)))
+	mux.Handle("/resend-verification", middleware.FlashMiddleware(http.HandlerFunc(auth.ResendVerificationHandler)))
 	mux.Handle("/forgot-password", middleware.FlashMiddleware(http.HandlerFunc(auth.ForgotPasswordHandler)))
 	mux.Handle("/reset-password", middleware.FlashMiddleware(http.HandlerFunc(auth.ResetPasswordHandler)))
 	mux.Handle("/search", middleware.FlashMiddleware(http.HandlerFunc(forum.SearchHandler)))

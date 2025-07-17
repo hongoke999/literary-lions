@@ -151,6 +151,72 @@ func VerifyEmailHandler(w http.ResponseWriter, r *http.Request) {
 	ui.Render(w, "login", data)
 }
 
+func ResendVerificationHandler(w http.ResponseWriter, r *http.Request) {
+	// Parse the form to access posted values
+	r.ParseForm()
+
+	// Create a base data map with layout and title
+	data := map[string]interface{}{
+		"Title":             "Register",
+		"ShowSuccessModal":  true,
+		"Layout":            "login",
+		"DontShowCloseButton": true,
+	}
+
+	// Extract email and username from the form (from hidden inputs)
+	email := r.FormValue("email")
+	username := r.FormValue("username")
+
+	// Preserve these in the template data for reuse
+	data["Email"] = email
+	data["username"] = username
+
+	// Try to find the user in the database
+	user, err := models.GetUserByEmail(email)
+	if err != nil {
+		data["Flash"] = "Account not found"
+		data["FlashType"] = "error"
+		ui.Render(w, "login", data)
+		return
+	}
+
+	// If the user is already verified, no need to resend
+	if user.IsVerified {
+		data["Flash"] = "Your account is already verified. You can now log in."
+		data["FlashType"] = "success"
+		data["Title"] = "Login"
+		data["ShowSuccessModal"] = false
+		data["ShowLoginModal"] = true
+		ui.Render(w, "login", data)
+		return
+	}
+
+	// Create a new verification token for the user
+	token := uuid.NewString()
+	err = models.CreateVerificationToken(user.ID, token)
+	if err != nil {
+		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to generate token", err))
+		return
+	}
+
+	// Attempt to send the verification email
+	err = mailer.SendVerificationEmail(email, username, token)
+	if err != nil {
+		// Log the error but still show a success message to the user
+		log.Printf("Failed to resend verification email: %v", err)
+		data["Flash"] = "Could not send email. Please try again later."
+		data["FlashType"] = "error"
+		ui.Render(w, "login", data)
+		return
+	}
+
+	// Show confirmation that a new email has been sent
+	data["Flash"] = "Verification email resent. Please check your inbox or spam folder."
+	data["FlashType"] = "success"
+	ui.Render(w, "login", data)
+}
+
+
 
 
 func ForgotPasswordHandler(w http.ResponseWriter, r *http.Request) {
@@ -269,6 +335,9 @@ func ResetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 
 	data["Flash"] = "Your password has been reset. You can now log in."
 	data["FlashType"] = "success"
+	data["Title"] = "Login"
+	data["ShowLoginModal"] = true
+	data["DontShowCloseButton"] = true
 	ui.Render(w, "login", data)
 }
 
@@ -329,7 +398,15 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !user.IsVerified {
-		data["Flash"] = "Please verify your email before logging in"
+		token := uuid.NewString()
+		err := models.CreateVerificationToken(user.ID, token)
+		if err == nil {
+			_ = mailer.SendVerificationEmail(user.Email, user.Username, token)
+		} else {
+			log.Printf("Failed to create verification token during login: %v", err)
+		}
+
+		data["Flash"] = "Please verify your email before logging in. We've sent a new verification email."
 		data["FlashType"] = "error"
 		if layout == "index" {
 			RenderIndexPage(w, r, data)

@@ -103,15 +103,26 @@
 
     <div class="body-wrapper">
       <h1 class="modal-title">Registration Successful</h1>
-      <div class="input-wrapper">
-        <p class="text-bold">Please check your email for the verification link.</p>
-          <div class="login-switch">
-          <p class="text-muted">Didn’t receive it? Check your spam folder or <label for="register-toggle" class="switch-link">try again</label>
+        <div class="input-wrapper">
+          <p class="text-bold">Please check your email for the verification link.</p>
+
+          <div class="login-switch-s">
+            <p class="text-muted">
+              Didn’t receive it? Check your spam folder.
+            </p>
+              <form method="POST" action="/resend-verification" style="display:inline;">
+                <input type="hidden" name="email" value="{{.Email}}">
+                <input type="hidden" name="username" value="{{.username}}">
+                <button type="submit" class="switch-link" style="border:none;background:none;padding:0;cursor:pointer;">
+                  Resend the verification email
+                </button>
+              </form>
           </div>
+
           <div class="login-switch">
             <label for="login-toggle" class="switch-link">Log in here</label>&nbsp;once verified.
           </div>
-      </div>
+        </div>
     </div>
   </div>
 </div>
