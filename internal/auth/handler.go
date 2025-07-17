@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"time"
 	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 )
@@ -69,6 +70,30 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+
+	parts := strings.Split(email, "@")
+	if len(parts) != 2 || parts[0] == "" {
+		data["Flash"] = "Invalid email format"
+		data["FlashType"] = "error"
+		if layout == "index" {
+			RenderIndexPage(w, r, data)
+		} else {
+			ui.Render(w, layout, data)
+		}
+		return
+	}
+	domainParts := strings.Split(parts[1], ".")
+	if len(domainParts) < 2 || domainParts[0] == "" || domainParts[1] == "" {
+		data["Flash"] = "Invalid email format"
+		data["FlashType"] = "error"
+		if layout == "index" {
+			RenderIndexPage(w, r, data)
+		} else {
+			ui.Render(w, layout, data)
+		}
+		return
+	}
+
 
 	if userExists(email, username) {
 		data["Flash"] = "Email or username already exists"

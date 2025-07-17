@@ -26,34 +26,40 @@
     </div>
 
     <!-- Avatar Dropdown -->
-    <div class="dropdown">
+    <div class="dropdown-a">
       <label tabindex="0" class="profile-options" title="Options">
         {{ if .Viewer }}
           {{ if .Viewer.AvatarURL }}
             <img src="{{.Viewer.AvatarURL}}" alt="avatar" class="user-avatar-right">
           {{ else }}
+          <div class="profile-options-backup">
             <svg width="20" height="20" viewBox="0 0 20 20" fill="rgb(219, 228, 233)" xmlns="http://www.w3.org/2000/svg">
               <circle cx="4" cy="10" r="1.7"/>
               <circle cx="10" cy="10" r="1.7"/>
               <circle cx="16" cy="10" r="1.7"/>
             </svg>
+          </div>
           {{ end }}
         {{ else if .User}}       
           {{if .User.AvatarURL}}
           <img src="{{.User.AvatarURL}}" alt="avatar" class="user-avatar-right">
           {{else}}
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="rgb(219, 228, 233)" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="4" cy="10" r="1.7"/>
-            <circle cx="10" cy="10" r="1.7"/>
-            <circle cx="16" cy="10" r="1.7"/>
-          </svg>
+          <div class="profile-options-backup">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="rgb(219, 228, 233)" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="4" cy="10" r="1.7"/>
+              <circle cx="10" cy="10" r="1.7"/>
+              <circle cx="16" cy="10" r="1.7"/>
+            </svg>
+          </div>
           {{end}}
         {{ else }}
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="rgb(219, 228, 233)" xmlns="http://www.w3.org/2000/svg">
+        <div class="profile-options-backup">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="rgb(219, 228, 233)" xmlns="http://www.w3.org/2000/svg">
             <circle cx="4" cy="10" r="1.7"/>
             <circle cx="10" cy="10" r="1.7"/>
             <circle cx="16" cy="10" r="1.7"/>
           </svg>
+        </div>
         {{ end }}
       </label>
 

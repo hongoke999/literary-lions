@@ -182,6 +182,20 @@ input, button {
   display: inline-block;
 }
 
+.dropdown-a {
+    position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  width: 40px;
+  height: 40px;
+}
+
+.dropdown-a:hover{
+  background-color: rgb(51, 61, 66); /* one shade lighter than base page bg */
+}
+
 .dropdown-content {
   display: none;
   position: absolute;
@@ -234,6 +248,11 @@ input, button {
 /* Show dropdown when container is hovered or focused */
 .dropdown:focus-within .dropdown-content,
 .dropdown:hover .dropdown-content {
+  display: block;
+}
+
+.dropdown-a:focus-within .dropdown-content,
+.dropdown-a:hover .dropdown-content {
   display: block;
 }
 
@@ -893,6 +912,12 @@ input, button {
 display: flex;
 justify-content: center;
 align-items: center;
+}
+
+.profile-options-backup {
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 .user-avatar-right {
