@@ -11,18 +11,50 @@ import (
 	"net/http"
 	"time"
 	"strconv"
-	"strings"
+	"sync"
+	"os"
 
 	"github.com/google/uuid"
 )
 
-var mailer = mail.NewMailer(
-	"localhost",  // SMTP host
-	1025,         // SMTP port
-	"",           // username (empty for MailHog)
-	"",           // password (empty for MailHog)
-	"no-reply@literarylions.dev", // from address
+// Singleton mailer instance with sync.Once
+var (
+	mailerInstance *mail.Mailer
+	mailerOnce     sync.Once
 )
+
+func mailer() *mail.Mailer {
+	mailerOnce.Do(func() {
+		// Get mailer configuration from environment
+		host := os.Getenv("SMTP_HOST")
+		portStr := os.Getenv("SMTP_PORT")
+		user := os.Getenv("SMTP_USER")
+		pass := os.Getenv("SMTP_PASS")
+		from := os.Getenv("MAIL_FROM")
+
+		log.Printf("Initializing mailer with config - Host: %s, Port: %s, User: %s, From: %s", host, portStr, user, from)
+
+		// Convert port and handle errors
+		port := 1025 // Default MailHog port
+		if portStr != "" {
+			var err error
+			port, err = strconv.Atoi(portStr)
+			if err != nil {
+				log.Printf("Invalid SMTP_PORT '%s', using default 1025: %v", portStr, err)
+			}
+		}
+
+		// Initialize mailer instance
+		mailerInstance = mail.NewMailer(
+			host,
+			port,
+			user,
+			pass,
+			from,
+		)
+	})
+	return mailerInstance
+}
 
 func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	r.ParseForm()
@@ -129,7 +161,7 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := mailer.SendVerificationEmail(email, username, token); err != nil {
+	if err := mailer().SendVerificationEmail(email, username, token); err != nil {
 		log.Printf("Failed to send verification email: %v", err)
 	}
 
@@ -225,7 +257,7 @@ func ResendVerificationHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Attempt to send the verification email
-	err = mailer.SendVerificationEmail(email, username, token)
+	err = mailer().SendVerificationEmail(email, username, token)
 	if err != nil {
 		// Log the error but still show a success message to the user
 		log.Printf("Failed to resend verification email: %v", err)
@@ -284,7 +316,7 @@ func ForgotPasswordHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = mailer.SendPasswordResetEmail(user.Email, user.Username, token)
+	err = mailer().SendPasswordResetEmail(user.Email, user.Username, token)
 	if err != nil {
 		log.Printf("Failed to send password reset email: %v", err)
 	}
@@ -426,7 +458,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		token := uuid.NewString()
 		err := models.CreateVerificationToken(user.ID, token)
 		if err == nil {
-			_ = mailer.SendVerificationEmail(user.Email, user.Username, token)
+			_ = mailer().SendVerificationEmail(user.Email, user.Username, token)
 		} else {
 			log.Printf("Failed to create verification token during login: %v", err)
 		}
