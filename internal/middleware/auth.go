@@ -4,6 +4,7 @@ import (
 	"context"
 	"literary-lions/internal/auth"
 	"literary-lions/internal/contextutil"
+	"literary-lions/internal/ui"
 	"net/http"
 	"strings"
 )
@@ -28,8 +29,14 @@ func AuthMiddleware(next http.Handler) http.Handler {
 
 		// For protected routes, still redirect if not authenticated
 		if requiresAuth(r) && !isAuthenticated {
-			auth.SetFlashMessage(w, "Log in to access this feature", "error")
-			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			ui.Render(w, "login", map[string]interface{}{
+				"ShowLoginModal": true,
+				"Flash": "Log in to access this feature",
+				"FlashType": "error",
+				"Title": "Login",
+				"DontShowCloseButton": true,
+				"Layout": "login",
+			})
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(ctx))
