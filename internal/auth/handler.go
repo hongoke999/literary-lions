@@ -14,7 +14,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"bufio"
 
 	"github.com/google/uuid"
 )
@@ -25,26 +24,6 @@ var (
 	mailerOnce     sync.Once
 )
 
-func isRunningInDocker() bool {
-    // Check for .dockerenv file (most reliable method)
-    if _, err := os.Stat("/.dockerenv"); err == nil {
-        return true
-    }
-    
-    // Check for Docker in cgroup (alternative method)
-    if file, err := os.Open("/proc/self/cgroup"); err == nil {
-        defer file.Close()
-        scanner := bufio.NewScanner(file)
-        for scanner.Scan() {
-            if strings.Contains(scanner.Text(), "docker") {
-                return true
-            }
-        }
-    }
-    
-    return false
-}
-
 func mailer() *mail.Mailer {
     mailerOnce.Do(func() {
         host := os.Getenv("SMTP_HOST")
@@ -53,8 +32,9 @@ func mailer() *mail.Mailer {
         pass := os.Getenv("SMTP_PASS")
         from := os.Getenv("MAIL_FROM")
 
-        // If not in Docker and no SMTP config provided, use local MailHog defaults
-        if !isRunningInDocker() && host == "" {
+        _, isDocker := os.LookupEnv("DOCKER_CONTAINER")
+        
+        if !isDocker {
             host = "localhost"
             portStr = "1025"
             from = "noreply@literarylions.dev"
