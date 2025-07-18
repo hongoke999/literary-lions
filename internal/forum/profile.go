@@ -474,6 +474,12 @@ func RenderProfilePage(w http.ResponseWriter, r *http.Request, data map[string]i
 		return
 	}
 
+	for i := range posts {
+		if u, err := models.GetUserByID(posts[i].UserID); err == nil {
+			posts[i].AuthorAvatar = u.AvatarURL
+		}
+	}
+
 	// Load comments
 	if view == "overview" || view == "comments" {
 		comments, err := models.GetProfileComments(userID, sort)
