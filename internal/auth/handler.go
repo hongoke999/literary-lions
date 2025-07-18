@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"bufio"
 
 	"github.com/google/uuid"
 )
@@ -24,25 +25,41 @@ var (
 	mailerOnce     sync.Once
 )
 
+func isRunningInDocker() bool {
+    // Check for .dockerenv file (most reliable method)
+    if _, err := os.Stat("/.dockerenv"); err == nil {
+        return true
+    }
+    
+    // Check for Docker in cgroup (alternative method)
+    if file, err := os.Open("/proc/self/cgroup"); err == nil {
+        defer file.Close()
+        scanner := bufio.NewScanner(file)
+        for scanner.Scan() {
+            if strings.Contains(scanner.Text(), "docker") {
+                return true
+            }
+        }
+    }
+    
+    return false
+}
+
 func mailer() *mail.Mailer {
-	mailerOnce.Do(func() {
-		// Get mailer configuration from environment
-		host := os.Getenv("SMTP_HOST")
-		portStr := os.Getenv("SMTP_PORT")
-		user := os.Getenv("SMTP_USER")
-		pass := os.Getenv("SMTP_PASS")
-		from := os.Getenv("MAIL_FROM")
+    mailerOnce.Do(func() {
+        host := os.Getenv("SMTP_HOST")
+        portStr := os.Getenv("SMTP_PORT")
+        user := os.Getenv("SMTP_USER")
+        pass := os.Getenv("SMTP_PASS")
+        from := os.Getenv("MAIL_FROM")
 
-		log.Printf("Initializing mailer with config - Host: %s, Port: %s, User: %s, From: %s", host, portStr, user, from)
-
-/* 			_, isDocker := os.LookupEnv("DOCKER_CONTAINER")		
-	
-		if !isDocker {
-				host = "localhost"
-				portStr = "1025"
-				from = "noreply@literarylions.dev"
-				log.Println("Using default local MailHog configuration")
-		} */
+        // If not in Docker and no SMTP config provided, use local MailHog defaults
+        if !isRunningInDocker() && host == "" {
+            host = "localhost"
+            portStr = "1025"
+            from = "noreply@literarylions.dev"
+            log.Println("Using default local MailHog configuration")
+        }
 
 		// Convert port and handle errors
 		port := 1025 // Default MailHog port
