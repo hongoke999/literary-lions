@@ -33,7 +33,6 @@ func mailer() *mail.Mailer {
         from := os.Getenv("MAIL_FROM")
 
         _, isDocker := os.LookupEnv("DOCKER_CONTAINER")
-		log.Printf("Docker Operating: %v", isDocker)
         
         if !isDocker {
             host = "localhost"

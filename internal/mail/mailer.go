@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"log"
 	"net/smtp"
+	"os"
 	"strings"
-    "os"
 )
 
 type Mailer struct {
@@ -111,7 +111,7 @@ func (m *Mailer) sendEmail(to, subject, body string) error {
     }
     defer wc.Close()
 
-    if _, err = fmt.Fprintf(wc, msg); err != nil {
+    if _, err = fmt.Fprint(wc, msg); err != nil {
         return fmt.Errorf("message writing failed: %w", err)
     }
 
