@@ -11,7 +11,7 @@
       </div>
 
       <!-- Dropdown Menu for Post Actions -->
-      <div class="dropdown post-options">
+      <div class="dropdown">
         <label tabindex="0" class="post-options" title="Options">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="rgb(219, 228, 233)" xmlns="http://www.w3.org/2000/svg">
             <circle cx="4" cy="10" r="1.7"/>
@@ -25,26 +25,26 @@
             {{if ne .Post.Status "deleted"}}
               <li>
                 <form method="GET" action="/posts/edit/{{.Post.ID}}">
-                  <button type="submit" class="dropdown-item">Edit</button>
+                  <button type="submit" class="dropdown-item-i">Edit</button>
                 </form>
               </li>
               <li>
-                <label for="delete-post-modal-{{.Post.ID}}" class="dropdown-item" role="button" tabindex="0">Delete</label>
+                <label for="delete-post-modal-{{.Post.ID}}" class="dropdown-item-i" role="button" tabindex="0">Delete</label>
               </li>
               <li>
-                <label for="report-post-modal-{{.Post.ID}}" class="dropdown-item" role="button" tabindex="0">Report</label>
+                <label for="report-post-modal-{{.Post.ID}}" class="dropdown-item-i" role="button" tabindex="0">Report</label>
               </li>
             {{else}}
               <li>
-                <label for="restore-post-modal-{{.Post.ID}}" class="dropdown-item" role="button" tabindex="0">Restore</label>
+                <label for="restore-post-modal-{{.Post.ID}}" class="dropdown-item-i" role="button" tabindex="0">Restore</label>
               </li>
               <li>
-                <label for="delete-perm-post-modal-{{.Post.ID}}" class="dropdown-item" role="button" tabindex="0">Delete Permanently</label>
+                <label for="delete-perm-post-modal-{{.Post.ID}}" class="dropdown-item-i" role="button" tabindex="0">Delete Permanently</label>
               </li>
             {{end}}
           {{else}}
             <li>
-              <label for="report-post-modal-{{.Post.ID}}" class="dropdown-item" role="button" tabindex="0">Report</label>
+              <label for="report-post-modal-{{.Post.ID}}" class="dropdown-item-i" role="button" tabindex="0">Report</label>
             </li>
           {{end}}
         </ul>

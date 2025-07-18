@@ -196,6 +196,7 @@ func RenderPostDetailPage(w http.ResponseWriter, r *http.Request, postID int, da
 	if err == nil {
 		post.AuthorAvatar = author.AvatarURL
 		post.Username = author.Username
+		post.IsOwner = user != nil && author.ID == user.ID
 	}
 
 	// Fetch comments and enrich each
