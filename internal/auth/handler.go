@@ -35,10 +35,8 @@ func mailer() *mail.Mailer {
 
 		log.Printf("Initializing mailer with config - Host: %s, Port: %s, User: %s, From: %s", host, portStr, user, from)
 
-		// Check if running in Docker (common Docker environment variable)
-		_, isDocker := os.LookupEnv("DOCKER_CONTAINER")
-		
-		// If not in Docker and no SMTP config provided, use local MailHog defaults
+			_, isDocker := os.LookupEnv("DOCKER_CONTAINER")		
+	
 		if !isDocker {
 				host = "localhost"
 				portStr = "1025"
