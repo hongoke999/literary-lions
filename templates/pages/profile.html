@@ -90,7 +90,7 @@
 
 
   <div class="profile-feed">
-    {{if or (eq .ActiveView "overview") (eq .ActiveView "posts") (eq .ActiveView "drafts") (eq .ActiveView "trash")}}
+    {{if or (eq .ActiveView "overview") (eq .ActiveView "posts") (eq .ActiveView "liked") (eq .ActiveView "drafts") (eq .ActiveView "trash")}}
       {{if .Posts}}
         {{range .Posts}}
           {{template "post_card" .}}

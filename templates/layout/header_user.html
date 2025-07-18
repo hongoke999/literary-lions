@@ -54,7 +54,7 @@
           {{end}}
         {{ else }}
         <div class="profile-options-backup">
-                    <svg width="20" height="20" viewBox="0 0 20 20" fill="rgb(219, 228, 233)" xmlns="http://www.w3.org/2000/svg">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="rgb(219, 228, 233)" xmlns="http://www.w3.org/2000/svg">
             <circle cx="4" cy="10" r="1.7"/>
             <circle cx="10" cy="10" r="1.7"/>
             <circle cx="16" cy="10" r="1.7"/>
@@ -66,10 +66,48 @@
       <ul tabindex="0" class="dropdown-content">
         <li>
           <a href="/profile" class="dropdown-item">
-            <img src="{{.User.AvatarURL}}" alt="avatar" class="user-avatar dropdown-avatar">
+            {{if .Viewer}}
+              {{if .Viewer.AvatarURL}}
+                <img src="{{.Viewer.AvatarURL}}" alt="avatar" class="user-avatar dropdown-avatar">
+              {{else}}
+                <img src="/static/uploads/account.png" alt="avatar" class="user-avatar dropdown-avatar">
+              {{end}}
+            {{else if .User}}
+              {{if .User.AvatarURL}}
+                <img src="{{.User.AvatarURL}}" alt="avatar" class="user-avatar dropdown-avatar">
+              {{else}}
+                <img src="/static/uploads/account.png" alt="avatar" class="user-avatar dropdown-avatar">
+              {{end}}
+            {{else}}
+              <img src="/static/uploads/account.png" alt="avatar" class="user-avatar dropdown-avatar">
+            {{end}}
             <span>View Profile</span>
           </a>
         </li>
+        {{if .Viewer}}
+          {{if .Viewer.IsAdmin}}
+            <li>
+              <a href="/admin" class="dropdown-item">
+                <svg fill="currentColor" height="20" width="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M10 1.25a8.75 8.75 0 1 0 0 17.5 8.75 8.75 0 0 0 0-17.5ZM10 16a6 6 0 1 1 0-12 6 6 0 0 1 0 12Zm-.625-4.75h1.25v1.25h-1.25V11.25Zm0-5h1.25v3.75h-1.25V6.25Z"/>
+                </svg>
+                <span>Admin Dashboard</span>
+              </a>
+            </li>
+          {{end}}
+        {{else if .User}}
+          {{if .User.IsAdmin}}
+            <li>
+              <a href="/admin" class="dropdown-item">
+                <svg fill="currentColor" height="20" width="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M10 1.25a8.75 8.75 0 1 0 0 17.5 8.75 8.75 0 0 0 0-17.5ZM10 16a6 6 0 1 1 0-12 6 6 0 0 1 0 12Zm-.625-4.75h1.25v1.25h-1.25V11.25Zm0-5h1.25v3.75h-1.25V6.25Z"/>
+                </svg>
+                <span>Admin Dashboard</span>
+              </a>
+            </li>
+          {{end}}
+        {{end}}
+
         <li>
           <a href="/logout" class="dropdown-item">
             <svg rpl="" fill="currentColor" height="20" width="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
