@@ -9,11 +9,11 @@ import (
 	"literary-lions/internal/ui"
 	"log"
 	"net/http"
-	"time"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
-	"os"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -34,6 +34,17 @@ func mailer() *mail.Mailer {
 		from := os.Getenv("MAIL_FROM")
 
 		log.Printf("Initializing mailer with config - Host: %s, Port: %s, User: %s, From: %s", host, portStr, user, from)
+
+		// Check if running in Docker (common Docker environment variable)
+		_, isDocker := os.LookupEnv("DOCKER_CONTAINER")
+		
+		// If not in Docker and no SMTP config provided, use local MailHog defaults
+		if !isDocker {
+				host = "localhost"
+				portStr = "1025"
+				from = "noreply@literarylions.dev"
+				log.Println("Using default local MailHog configuration")
+		}
 
 		// Convert port and handle errors
 		port := 1025 // Default MailHog port
