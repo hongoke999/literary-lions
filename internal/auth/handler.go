@@ -35,14 +35,14 @@ func mailer() *mail.Mailer {
 
 		log.Printf("Initializing mailer with config - Host: %s, Port: %s, User: %s, From: %s", host, portStr, user, from)
 
-			_, isDocker := os.LookupEnv("DOCKER_CONTAINER")		
+/* 			_, isDocker := os.LookupEnv("DOCKER_CONTAINER")		
 	
 		if !isDocker {
 				host = "localhost"
 				portStr = "1025"
 				from = "noreply@literarylions.dev"
 				log.Println("Using default local MailHog configuration")
-		}
+		} */
 
 		// Convert port and handle errors
 		port := 1025 // Default MailHog port
