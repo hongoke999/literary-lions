@@ -11,6 +11,7 @@ services:
       - MAIL_FROM=noreply@literarylions.dev
       - DEBUG_MAIL=true
       - APP_URL=http://app:8080  
+      - DOCKER_CONTAINER=true
     env_file:
       - .env
     volumes:
