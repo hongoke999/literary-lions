@@ -52,7 +52,7 @@ func (e errorString) Error() string {
 }
 
 // NotFoundHandler returns a custom 404 response.
-func NotFoundHandler() http.Handler {
+/* func NotFoundHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		errors.HandleError(w, errors.NewHTTPError(
 			http.StatusNotFound,
@@ -60,4 +60,15 @@ func NotFoundHandler() http.Handler {
 			nil,
 		))
 	})
+} */
+
+func NotFoundHandler() http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        w.WriteHeader(http.StatusNotFound)  // Explicitly set 404
+        errors.HandleError(w, errors.NewHTTPError(
+            http.StatusNotFound,
+            "The page you requested could not be found",
+            nil,
+        ))
+    })
 }

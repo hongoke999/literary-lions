@@ -7,9 +7,9 @@ import (
 	"literary-lions/internal/db"
 	"literary-lions/internal/middleware"
 	"literary-lions/internal/router"
+	"literary-lions/internal/ui"
 	"log"
 	"net/http"
-	"literary-lions/internal/ui"
 
 	"github.com/joho/godotenv"
 )
@@ -50,7 +50,7 @@ func main() {
 		router.RegisterRoutes(mux)
 
 		// ✅ Wrap mux to detect real 404s
-		wrappedMux := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+/* 		wrappedMux := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			handler, pattern := mux.Handler(r)
 			if pattern == "" {
 				// No matching route: real 404
@@ -59,7 +59,9 @@ func main() {
 			}
 			// Route matched: forward to it
 			handler.ServeHTTP(w, r)
-		})
+		}) */
+
+		wrappedMux := middleware.ErrorHandlerMiddleware(mux)
 
 		// Wrap with middleware
 		handler := middleware.ErrorHandlerMiddleware(wrappedMux)

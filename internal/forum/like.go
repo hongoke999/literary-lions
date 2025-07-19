@@ -2,12 +2,12 @@ package forum
 
 import (
 	"literary-lions/internal/auth"
+	"literary-lions/internal/errors"
 	"literary-lions/internal/models"
-    "literary-lions/internal/errors"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
-	"log"
 )
 
 func LikePostHandler(w http.ResponseWriter, r *http.Request) {
@@ -94,11 +94,18 @@ func handlePostReaction(w http.ResponseWriter, r *http.Request, isLike bool) {
 
 	data := make(map[string]interface{})
 
-	if err == nil {
-		author, err := models.GetUserByID(post.UserID)
-		if err == nil {
+	// if err == nil {
+	// 	author, err := models.GetUserByID(post.UserID)
+	// 	if err == nil {
+	// 		data["User"] = author
+	// 	}
+	// }
+
+	author, authorErr := models.GetUserByID(post.UserID)
+	if authorErr == nil {
 			data["User"] = author
-		}
+	} else {
+			log.Printf("Failed to fetch author for post %d: %v", post.ID, authorErr)
 	}
 
 	if post.UserID == user.ID {
@@ -221,14 +228,21 @@ func handleCommentReaction(w http.ResponseWriter, r *http.Request, isLike bool) 
 
 	log.Printf("Fetched comment: %+v", comment) // ADD THIS
 
-	if err == nil {
-		author, err := models.GetUserByID(comment.UserID)
-		if err == nil {
-			data["User"] = author
-		} else {
-			log.Printf("Failed to fetch user %d for comment %d: %v", comment.UserID, comment.ID, err) // ADD THIS
-		}
-	}
+	// if err == nil {
+	// 	author, err := models.GetUserByID(comment.UserID)
+	// 	if err == nil {
+	// 		data["User"] = author
+	// 	} else {
+	// 		log.Printf("Failed to fetch user %d for comment %d: %v", comment.UserID, comment.ID, err) // ADD THIS
+	// 	}
+	// }
+
+	author, authorErr := models.GetUserByID(comment.UserID)
+if authorErr == nil {
+    data["User"] = author
+} else {
+    log.Printf("Failed to fetch user %d for comment %d: %v", comment.UserID, comment.ID, authorErr)
+}
 
 	if comment.UserID == user.ID {
 		renderContextPage(w, r, context, comment.PostID, map[string]interface{}{})

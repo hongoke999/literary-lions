@@ -94,6 +94,7 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	data["username"] = username
 
 	if email == "" || username == "" || password == "" {
+		w.WriteHeader(http.StatusBadRequest)
 		data["Flash"] = "All fields are required"
 		data["FlashType"] = "error"
 		if layout == "index" {
@@ -106,6 +107,7 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 
 	parts := strings.Split(email, "@")
 	if len(parts) != 2 || parts[0] == "" {
+		w.WriteHeader(http.StatusBadRequest)
 		data["Flash"] = "Invalid email format"
 		data["FlashType"] = "error"
 		if layout == "index" {
@@ -117,6 +119,7 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	domainParts := strings.Split(parts[1], ".")
 	if len(domainParts) < 2 || domainParts[0] == "" || domainParts[1] == "" {
+		w.WriteHeader(http.StatusBadRequest)
 		data["Flash"] = "Invalid email format"
 		data["FlashType"] = "error"
 		if layout == "index" {
@@ -128,6 +131,7 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if userExists(email, username) {
+		w.WriteHeader(http.StatusBadRequest)
 		data["Flash"] = "Email or username already exists"
 		data["FlashType"] = "error"
 		if layout == "index" {
@@ -334,6 +338,15 @@ func ResetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 			errors.HandleError(w, errors.NewHTTPError(http.StatusBadRequest, "Reset token is required", nil))
 			return
 		}
+
+		// Validate token exists and is not expired
+		_, err := models.ValidatePasswordResetToken(token)
+		if err != nil {
+				w.WriteHeader(http.StatusBadRequest) 
+				errors.HandleError(w, errors.NewHTTPError(http.StatusBadRequest, "Invalid or expired reset token", err))
+				return
+		}        
+
 		ui.Render(w, "reset_password", data)
 		return
 	}
@@ -412,6 +425,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 	data["Email"] = email
 
 	if email == "" || password == "" {
+		w.WriteHeader(http.StatusBadRequest)
 		data["Flash"] = "Email and password are required"
 		data["FlashType"] = "error"
 		if layout == "index" {
@@ -424,6 +438,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 
 	user, err := models.GetUserByEmail(email)
 	if err != nil || !CheckPasswordHash(password, user.PasswordHash) {
+		w.WriteHeader(http.StatusUnauthorized)
 		data["Flash"] = "Invalid credentials"
 		data["FlashType"] = "error"
 		if layout == "index" {
@@ -435,6 +450,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !user.IsVerified {
+		w.WriteHeader(http.StatusForbidden)
 		token := uuid.NewString()
 		err := models.CreateVerificationToken(user.ID, token)
 		if err == nil {

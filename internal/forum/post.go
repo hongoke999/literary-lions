@@ -3,17 +3,22 @@ package forum
 import (
 	"fmt"
 	"literary-lions/internal/auth"
+	"literary-lions/internal/errors"
 	"literary-lions/internal/models"
 	"literary-lions/internal/ui"
-	"literary-lions/internal/errors"
 	"log"
 	"net/http"
 	"strconv"
-    "strings"
+	"strings"
 )
 
 
 func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
+	  // Only handle root path or /posts
+    if r.URL.Path != "/" && r.URL.Path != "/posts" {
+        errors.HandleError(w, errors.NewHTTPError(http.StatusNotFound, "Not Found", nil))
+        return
+    }
 
 	data := make(map[string]interface{})
 	auth.RenderIndexPage(w, r, data)
