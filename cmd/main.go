@@ -25,6 +25,7 @@ func main() {
 		rollback      = flag.Bool("rollback", false, "Rollback the last applied migration")
 		dbPath        = flag.String("db", "internal/db/forum.db", "Path to SQLite database file")
 		migrationsDir = flag.String("migrations", "internal/db/migrations", "Path to migration files")
+		debug		  = flag.Bool("debug", false, "Enable debug logging (e.g., request logs)")
 	)
 	flag.Parse()
 
@@ -48,10 +49,24 @@ func main() {
 		mux := http.NewServeMux()
 		router.RegisterRoutes(mux)
 
-		// Wrap with middleware
-		handler := middleware.ErrorHandlerMiddleware(mux)
-		handler = middleware.LoggerMiddleware(handler)
+		// ✅ Wrap mux to detect real 404s
+		wrappedMux := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			handler, pattern := mux.Handler(r)
+			if pattern == "" {
+				// No matching route: real 404
+				middleware.NotFoundHandler().ServeHTTP(w, r)
+				return
+			}
+			// Route matched: forward to it
+			handler.ServeHTTP(w, r)
+		})
 
+		// Wrap with middleware
+		handler := middleware.ErrorHandlerMiddleware(wrappedMux)
+		if *debug {
+			handler = middleware.LoggerMiddleware(handler)
+		}
+		
 		// Start background session cleanup
 		go auth.CleanupSessions()
 

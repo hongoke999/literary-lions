@@ -63,7 +63,7 @@ func Render(w http.ResponseWriter, name string, data any) {
     }
 
     if standalonePages[name] {
-        err = t.ExecuteTemplate(w, name+".html", data)       
+        err = t.ExecuteTemplate(w, name+".html", data)     
     } else {
         err = t.ExecuteTemplate(w, "base", data)
     }

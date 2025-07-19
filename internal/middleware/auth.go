@@ -3,7 +3,6 @@ package middleware
 import (
 	"context"
 	"literary-lions/internal/auth"
-	"literary-lions/internal/contextutil"
 	"literary-lions/internal/ui"
 	"net/http"
 	"strings"
@@ -29,6 +28,7 @@ func AuthMiddleware(next http.Handler) http.Handler {
 
 		// For protected routes, still redirect if not authenticated
 		if requiresAuth(r) && !isAuthenticated {
+			w.WriteHeader(http.StatusUnauthorized)
 			ui.Render(w, "login", map[string]interface{}{
 				"ShowLoginModal": true,
 				"Flash": "Log in to access this feature",
@@ -96,15 +96,4 @@ func IsAuthenticatedFromContext(r *http.Request) bool {
 	return false
 }
 
-// FlashMiddleware reads the flash message cookie, clears it,
-// and adds the message to the request context for handlers/templates.
-func FlashMiddleware(next http.Handler) http.Handler {
-    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-        msg, msgType := auth.GetFlashMessage(w, r)
-        flash := contextutil.FlashData{Message: msg, Type: msgType}
-        ctx := context.WithValue(r.Context(), contextutil.FlashKey, flash)
-        r = r.WithContext(ctx)
-        next.ServeHTTP(w, r)
-    })
-}
 

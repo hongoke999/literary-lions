@@ -1,7 +1,6 @@
 package auth
 
 import (
-	"literary-lions/internal/contextutil"
 	"literary-lions/internal/db"
 	"literary-lions/internal/errors"
 	"literary-lions/internal/mail"
@@ -79,11 +78,6 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		data["DontShowCloseButton"] = true
 	}
 
-	flashMsg, flashType := contextutil.GetFlashFromContext(r)
-	if flashMsg != "" {
-		data["Flash"] = flashMsg
-		data["FlashType"] = flashType
-	}
 	if layout == "login" {
 		data["Layout"] = "login"
 	}
@@ -287,13 +281,6 @@ func ForgotPasswordHandler(w http.ResponseWriter, r *http.Request) {
 		"Title": "Forgot Password",
 	}
 
-	// Inject flash for GET or errors
-	flashMsg, flashType := contextutil.GetFlashFromContext(r)
-	if flashMsg != "" {
-		data["Flash"] = flashMsg
-		data["FlashType"] = flashType
-	}
-
 	if r.Method == http.MethodGet {
 		ui.Render(w, "forgot_password", data)
 		return
@@ -339,13 +326,6 @@ func ResetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	data := map[string]interface{}{
 		"Title": "Reset Password",
 		"Token": token,
-	}
-
-	// Flash for GET render (e.g., coming from redirect)
-	flashMsg, flashType := contextutil.GetFlashFromContext(r)
-	if flashMsg != "" {
-		data["Flash"] = flashMsg
-		data["FlashType"] = flashType
 	}
 
 	// Show form
@@ -422,12 +402,6 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		data["DontShowCloseButton"] = true
 	}
 
-	// Inject flash from redirect if present
-	flashMsg, flashType := contextutil.GetFlashFromContext(r)
-	if flashMsg != "" {
-		data["Flash"] = flashMsg
-		data["FlashType"] = flashType
-	}
 	if r.Method == http.MethodGet {
 		ui.Render(w, layout, data)
 		return

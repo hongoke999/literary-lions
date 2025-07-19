@@ -3,7 +3,6 @@ package auth
 import (
 	"literary-lions/internal/models"
 	"literary-lions/internal/ui"
-	"literary-lions/internal/contextutil"
 	"net/http"
 	"strconv"
 )
@@ -220,8 +219,7 @@ func renderAdminDashboard(w http.ResponseWriter, r *http.Request, flash, flashTy
 }
 
 func AdminDashboard(w http.ResponseWriter, r *http.Request) {
-	flashMsg, flashType := contextutil.GetFlashFromContext(r)
-	renderAdminDashboard(w, r, flashMsg, flashType)
+	renderAdminDashboard(w, r, "", "")
 }
 
 func HandleDeleteUser(w http.ResponseWriter, r *http.Request) {

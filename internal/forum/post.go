@@ -6,96 +6,16 @@ import (
 	"literary-lions/internal/models"
 	"literary-lions/internal/ui"
 	"literary-lions/internal/errors"
-	"literary-lions/internal/contextutil"
 	"log"
 	"net/http"
 	"strconv"
     "strings"
 )
 
-// GET /posts
-/*
-func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
-	categoryID, _ := strconv.Atoi(r.URL.Query().Get("category"))
-	filter := r.URL.Query().Get("filter")
-	sort := r.URL.Query().Get("sort")
-
-	user := auth.GetCurrentUser(r)
-	userID := auth.GetUserID(user)
-
-	// Load all categories
-	categories, err := models.GetAllCategories()
-	if err != nil {
-		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch categories", err))
-		return
-	}
-
-	// Build map for lookup by ID
-	categoryMap := make(map[int]models.Category)
-	for _, cat := range categories {
-			categoryMap[cat.ID] = cat
-	}
-
-	// Get posts with filter
-	posts, err := models.GetPostsWithFilters(userID, categoryID, filter, sort)
-	if err != nil {
-		errors.HandleError(w, errors.NewHTTPError(http.StatusInternalServerError, "Failed to fetch posts", err))
-		return
-	}
-
-	// Enrich posts with avatars, comment counts, timestamps, category names
-	for i := range posts {
-		// Avatar
-		if u, err := models.GetUserByID(posts[i].UserID); err == nil {
-			posts[i].AuthorAvatar = u.AvatarURL
-		}
-
-		// Timestamp
-		posts[i].Timestamp = posts[i].CreatedAt.Format("Jan 2, 2006")
-
-		// Comment count
-		if count, err := models.CountCommentsForPost(posts[i].ID); err == nil {
-			posts[i].CommentCount = count
-		}
-
-		// Category name
-		if cat, ok := categoryMap[posts[i].CategoryID]; ok {
-			posts[i].CategoryName = cat.Name
-		}
-	}
-
-	// Render
-	data := map[string]interface{}{
-		"Title":           "All Posts",
-		"Posts":           posts,
-		"Categories":      categories,
-		"CategoryMap":     categoryMap,
-		"CurrentCategory": categoryID,
-		"CurrentFilter":   filter,
-		"CurrentSort":     sort,
-	}
-	if user != nil {
-	data["User"] = user
-	}
-
-	flashMsg, flashType := contextutil.GetFlashFromContext(r)
-	if flashMsg != "" {
-		data["Flash"] = flashMsg
-		data["FlashType"] = flashType
-	}
-
-	ui.Render(w, "index", data)
-}
-*/
 
 func ListPostsHandler(w http.ResponseWriter, r *http.Request) {
-	flashMsg, flashType := contextutil.GetFlashFromContext(r)
+
 	data := make(map[string]interface{})
-
-	if flashMsg != "" {
-		data["Flash"] = flashMsg
-		data["FlashType"] = flashType
-	}
 	auth.RenderIndexPage(w, r, data)
 }
 
@@ -119,11 +39,6 @@ func CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 		"Categories":  categories,
 		"Title":       "Create New Post",
 		"IsEdit":      false,
-	}
-	flashMsg, flashType := contextutil.GetFlashFromContext(r)
-	if flashMsg != "" {
-		data["Flash"] = flashMsg
-		data["FlashType"] = flashType
 	}
 
 	if r.Method == http.MethodGet {
@@ -206,12 +121,6 @@ func EditPostHandler(w http.ResponseWriter, r *http.Request) {
 		"Title":          "Edit Post",
 		"User":				user,
 		"IsEdit":         true,
-	}
-
-	flashMsg, flashType := contextutil.GetFlashFromContext(r)
-	if flashMsg != "" {
-		data["Flash"] = flashMsg
-		data["FlashType"] = flashType
 	}
 
 	if r.Method == http.MethodGet {
@@ -584,12 +493,6 @@ func SearchHandler(w http.ResponseWriter, r *http.Request) {
 		"CurrentSort":     "latest",
 		"SearchQuery":     query,
 	}
-
-	flashMsg, flashType := contextutil.GetFlashFromContext(r)
-	if flashMsg != "" {
-		data["Flash"] = flashMsg
-		data["FlashType"] = flashType
-	}	
 
 	ui.Render(w, "index", data)
 }

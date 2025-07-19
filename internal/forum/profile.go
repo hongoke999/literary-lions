@@ -7,7 +7,6 @@ import (
 	"literary-lions/internal/models"
 	"literary-lions/internal/ui"
 	"literary-lions/internal/errors"
-	"literary-lions/internal/contextutil"
 	"literary-lions/internal/auth"
 	"net/http"
 	"os"
@@ -520,13 +519,6 @@ func RenderProfilePage(w http.ResponseWriter, r *http.Request, data map[string]i
 		"PostCount":     postCount,
 		"CommentCount":  commentCount,
 		"LikesReceived": likesReceived,
-	}
-
-	// Flash messages
-	flashMsg, flashType := contextutil.GetFlashFromContext(r)
-	if flashMsg != "" {
-		data["Flash"] = flashMsg
-		data["FlashType"] = flashType
 	}
 
 	// Populate all necessary fields

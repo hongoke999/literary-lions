@@ -5,7 +5,6 @@ import (
 	"literary-lions/internal/models"
     "literary-lions/internal/errors"
     "literary-lions/internal/ui"
-    "literary-lions/internal/contextutil"
 	"net/http"
 	"strconv"
 	"strings"
@@ -257,15 +256,6 @@ func RenderPostDetailPage(w http.ResponseWriter, r *http.Request, postID int, da
 	data["UserLikeStatus"] = userLikeStatus
 	data["IsOwner"] = isOwner
 	data["Context"] = "post" 
-
-	// Optionally pull flash from context if not already in data
-	if _, ok := data["Flash"]; !ok {
-		flashMsg, flashType := contextutil.GetFlashFromContext(r)
-		if flashMsg != "" {
-			data["Flash"] = flashMsg
-			data["FlashType"] = flashType
-		}
-	}
 
 	ui.Render(w, "post", data)
 }
